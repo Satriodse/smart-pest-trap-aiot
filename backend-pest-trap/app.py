@@ -738,9 +738,18 @@ def dummy_gpu(x):
 
 with gr.Blocks(title="Smart Pest Trap Backend") as demo:
     gr.Markdown("### Smart Pest Trap AIoT Backend Service")
-    gr.Markdown("API endpoints aktif di root (`/login`, `/upload-detect`, `/api/user/dashboard`, dll.).")
+    gr.Markdown("API endpoints aktif di `/api/...` atau root.")
 
-fastapi_app = FastAPI()
-fastapi_app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
-fastapi_app.mount("/", WSGIMiddleware(app))
-app = fastapi_app
+if __name__ == "__main__":
+    # Jalankan Gradio tanpa memblokir agar kita bisa mount Flask ke server FastAPI milik Gradio
+    fastapi_app, local_url, share_url = demo.launch(
+        server_name="0.0.0.0",
+        server_port=7860,
+        prevent_thread_lock=True
+    )
+    fastapi_app.mount("/", WSGIMiddleware(app))
+    
+    # Tahan proses utama tetap hidup 24/7
+    import time
+    while True:
+        time.sleep(3600)
