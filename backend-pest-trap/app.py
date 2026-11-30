@@ -729,27 +729,21 @@ with app.app_context():
 
 
 # ==========================================
-# MOUNT KE GRADIO UNTUK HUGGING FACE SPACES
+# MOUNT FLASK & GRADIO KE FASTAPI (PORT 7860)
 # ==========================================
-@spaces.GPU
-def dummy_gpu(x):
-    return x
-
+import uvicorn
 
 with gr.Blocks(title="Smart Pest Trap Backend") as demo:
     gr.Markdown("### Smart Pest Trap AIoT Backend Service")
-    gr.Markdown("API endpoints aktif di `/api/...` atau root.")
+    gr.Markdown("API endpoints aktif di `/` dan `/api/...`.")
+
+fastapi_app = FastAPI()
+
+# Mount UI Gradio di /gradio agar tidak menimpa route /, /login, /register milik Flask
+fastapi_app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
+
+# Mount seluruh aplikasi Flask di root /
+fastapi_app.mount("/", WSGIMiddleware(app))
 
 if __name__ == "__main__":
-    # Jalankan Gradio tanpa memblokir agar kita bisa mount Flask ke server FastAPI milik Gradio
-    fastapi_app, local_url, share_url = demo.launch(
-        server_name="0.0.0.0",
-        server_port=7860,
-        prevent_thread_lock=True
-    )
-    fastapi_app.mount("/", WSGIMiddleware(app))
-    
-    # Tahan proses utama tetap hidup 24/7
-    import time
-    while True:
-        time.sleep(3600)
+    uvicorn.run(fastapi_app, host="0.0.0.0", port=7860)
