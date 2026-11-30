@@ -2,9 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://satrioxd-smart-pest-backend.hf.space";
-
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -27,7 +24,7 @@ export default function AppLayout() {
 
   const fetchUnreadCount = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/notifications`);
+      const res = await fetch("http://localhost:5000/api/user/notifications");
       if (res.ok) {
         const data = await res.json();
         setUnreadCount(data.unread_count || 0);
@@ -143,7 +140,7 @@ export default function AppLayout() {
           </div>
 
           <footer className="mt-auto py-6 text-center text-slate-400 text-xs font-medium">
-            © 2026 Smart Pest Trap AIoT. Proyek D3 Teknik Informatika SV UNS.
+            &copy; 2026 Smart Pest Trap AIoT. Proyek D3 Teknik Informatika SV UNS.
           </footer>
         </main>
         

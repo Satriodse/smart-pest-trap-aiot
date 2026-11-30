@@ -2,9 +2,6 @@ import React, { useEffect, useState } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useUIStore } from "../../store/useUIStore";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://satrioxd-smart-pest-backend.hf.space";
-
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
   const userName = user?.name || "Satrio Dwi Setiawan";
@@ -55,7 +52,7 @@ export default function DashboardPage() {
 
   const fetchDashboardData = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/dashboard`);
+      const res = await fetch("http://localhost:5000/api/user/dashboard");
       if (res.ok) {
         const json = await res.json();
         

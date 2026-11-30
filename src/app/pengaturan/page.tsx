@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://satrioxd-smart-pest-backend.hf.space";
-
 export default function PengaturanPage() {
   const user = useAuthStore((state) => state.user);
   
@@ -31,7 +28,7 @@ export default function PengaturanPage() {
     
     // 1. Ambil data profil dari database
     if (userId) {
-      fetch(`${API_BASE_URL}/api/user/profile/${userId}`)
+      fetch(`http://localhost:5000/api/user/profile/${userId}`)
         .then(res => res.json())
         .then(data => {
           if (!data.error) {
@@ -80,7 +77,7 @@ export default function PengaturanPage() {
     
     setIsSaving(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/profile/${userId}`, {
+      const res = await fetch(`http://localhost:5000/api/user/profile/${userId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

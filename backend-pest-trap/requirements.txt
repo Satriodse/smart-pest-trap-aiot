@@ -1,5 +1,4 @@
-fastapi
-uvicorn
+--extra-index-url https://download.pytorch.org/whl/cpu
 
 # --- Kebutuhan Web Backend & Database ---
 Flask
@@ -8,20 +7,18 @@ Flask-Bcrypt
 Flask-JWT-Extended
 Flask-Cors
 psycopg2-binary
-gunicorn
-pytz
 
 # --- Kebutuhan Koneksi Supabase & Environment ---
-supabase
-python-dotenv
+supabase==2.3.4
+python-dotenv==1.0.0
 
 # --- Kebutuhan Machine Learning (Forecasting) ---
 scikit-learn==1.6.1
-pandas
-numpy
+pandas==2.2.3
+numpy==2.1.3
 
 # --- Kebutuhan Deep Learning (YOLO Deteksi Gambar) ---
-torch
-torchvision
+torch==2.3.1+cpu
+torchvision==0.18.1+cpu
 ultralytics
 opencv-python-headless

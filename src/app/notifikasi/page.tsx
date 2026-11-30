@@ -1,8 +1,5 @@
 import React, { useEffect, useState } from 'react';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://satrioxd-smart-pest-backend.hf.space";
-
 export default function NotifikasiPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -16,7 +13,7 @@ export default function NotifikasiPage() {
   // Fungsi mengambil data notifikasi dari Flask
   const fetchNotifications = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/notifications`);
+      const res = await fetch("http://localhost:5000/api/user/notifications");
       if (res.ok) {
         const data = await res.json();
         setNotifications(data.alerts);
@@ -32,7 +29,7 @@ export default function NotifikasiPage() {
   // Fungsi menandai satu notifikasi telah dibaca
   const handleMarkAsRead = async (id_alert: number) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/notifications`, {
+      const res = await fetch("http://localhost:5000/api/user/notifications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id_alert })
@@ -48,7 +45,7 @@ export default function NotifikasiPage() {
   // Fungsi menandai semua notifikasi telah dibaca
   const handleReadAll = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/notifications`, {
+      const res = await fetch("http://localhost:5000/api/user/notifications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "read_all" })
