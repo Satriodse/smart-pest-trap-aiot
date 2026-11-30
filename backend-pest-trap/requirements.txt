@@ -1,7 +1,6 @@
-fastapi
-uvicorn
+# torch & torchvision di-install lewat Dockerfile (versi CPU)
 
-# --- Kebutuhan Web Backend & Database ---
+# --- Web Backend & Database ---
 Flask
 Flask-SQLAlchemy
 Flask-Bcrypt
@@ -10,18 +9,13 @@ Flask-Cors
 psycopg2-binary
 gunicorn
 pytz
-
-# --- Kebutuhan Koneksi Supabase & Environment ---
-supabase
 python-dotenv
 
-# --- Kebutuhan Machine Learning (Forecasting) ---
+# --- Machine Learning (Forecasting) ---
 scikit-learn==1.6.1
 pandas
 numpy
 
-# --- Kebutuhan Deep Learning (YOLO Deteksi Gambar) ---
-torch
-torchvision
+# --- YOLO ---
 ultralytics
 opencv-python-headless
