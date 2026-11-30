@@ -2,7 +2,6 @@ import os
 import pickle
 from datetime import datetime, timedelta
 
-import gradio as gr
 import pandas as pd
 import pytz
 import uvicorn
@@ -749,20 +748,13 @@ with app.app_context():
 
 
 # ==========================================
-# MOUNT FLASK & GRADIO KE FASTAPI (PORT 7860)
+# MOUNT FLASK KE FASTAPI (PORT 7860)
 # ==========================================
-with gr.Blocks(title="Smart Pest Trap Backend") as demo:
-    gr.Markdown("### Smart Pest Trap AIoT Backend Service")
-    gr.Markdown("API endpoints aktif di `/` dan `/api/...`.")
-
 fastapi_app = FastAPI()
-
-# UI Gradio dipindah ke /gradio agar tidak menimpa / dan /login milik Flask
-fastapi_app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
 # Seluruh endpoint Flask (/login, /register, /api/...) aktif di root /
 fastapi_app.mount("/", WSGIMiddleware(app))
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", os.getenv("GRADIO_SERVER_PORT", "7860")))
+    port = int(os.getenv("PORT", "7860"))
     uvicorn.run(fastapi_app, host="0.0.0.0", port=port)
