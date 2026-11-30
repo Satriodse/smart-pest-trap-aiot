@@ -764,5 +764,4 @@ fastapi_app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 fastapi_app.mount("/", WSGIMiddleware(app))
 
 if __name__ == "__main__":
-    port = int(os.getenv("GRADIO_SERVER_PORT", os.getenv("PORT", 7860)))
-    uvicorn.run(fastapi_app, host="0.0.0.0", port=port)
+    uvicorn.run(fastapi_app, host="0.0.0.0", port=7861)
