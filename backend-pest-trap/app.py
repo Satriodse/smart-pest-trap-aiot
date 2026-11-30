@@ -3,11 +3,13 @@ import pickle
 from datetime import datetime, timedelta
 
 import gradio as gr
-import spaces
 import pandas as pd
 import pytz
+import spaces
 from dotenv import load_dotenv
-from flask import Flask, jsonify,  request, send_from_directory
+from fastapi import FastAPI
+from fastapi.middleware.wsgi import WSGIMiddleware
+from flask import Flask, jsonify, request, send_from_directory
 from flask_bcrypt import Bcrypt
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, create_access_token
@@ -22,11 +24,15 @@ load_dotenv()
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# 2. Konfigurasi CORS & Database
+# 2. Konfigurasi CORS & Database (dengan .strip() untuk mencegah trailing newline/spasi)
 CORS(app, resources={r"/*": {"origins": "*"}})
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
+database_url = os.getenv("DATABASE_URL", "").strip()
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "fallback_secret_key")
+app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "fallback_secret_key").strip()
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 
 # Konfigurasi Folder Upload (gunakan /tmp agar aman di container Hugging Face)
@@ -729,13 +735,12 @@ with app.app_context():
 def dummy_gpu(x):
     return x
 
+
 with gr.Blocks(title="Smart Pest Trap Backend") as demo:
     gr.Markdown("### Smart Pest Trap AIoT Backend Service")
     gr.Markdown("API endpoints aktif di root (`/login`, `/upload-detect`, `/api/user/dashboard`, dll.).")
 
-app = gr.mount_gradio_app(app, demo, path="/gradio")
-
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.environ.get("PORT", 7860))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+fastapi_app = FastAPI()
+fastapi_app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
+fastapi_app.mount("/", WSGIMiddleware(app))
+app = fastapi_app
