@@ -3,10 +3,11 @@ import pickle
 from datetime import datetime, timedelta
 
 import gradio as gr
+import spaces
 import pandas as pd
 import pytz
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify,  request, send_from_directory
 from flask_bcrypt import Bcrypt
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, create_access_token
@@ -724,6 +725,10 @@ with app.app_context():
 # ==========================================
 # MOUNT KE GRADIO UNTUK HUGGING FACE SPACES
 # ==========================================
+@spaces.GPU
+def dummy_gpu(x):
+    return x
+
 with gr.Blocks(title="Smart Pest Trap Backend") as demo:
     gr.Markdown("### Smart Pest Trap AIoT Backend Service")
     gr.Markdown("API endpoints aktif di root (`/login`, `/upload-detect`, `/api/user/dashboard`, dll.).")
@@ -731,5 +736,6 @@ with gr.Blocks(title="Smart Pest Trap Backend") as demo:
 app = gr.mount_gradio_app(app, demo, path="/gradio")
 
 if __name__ == "__main__":
+    import uvicorn
     port = int(os.environ.get("PORT", 7860))
-    demo.launch(server_name="0.0.0.0", server_port=port)
+    uvicorn.run(app, host="0.0.0.0", port=port)
