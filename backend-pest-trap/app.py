@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import gradio as gr
 import pandas as pd
 import pytz
-import spaces
+import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.wsgi import WSGIMiddleware
@@ -24,14 +24,28 @@ load_dotenv()
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# 2. Konfigurasi CORS & Database (dengan .strip() untuk mencegah trailing newline/spasi)
+# 2. Konfigurasi CORS & Database
 CORS(app, resources={r"/*": {"origins": "*"}})
+
 database_url = os.getenv("DATABASE_URL", "").strip()
 if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql://", 1)
 
+if not database_url:
+    print("❌ CRITICAL: DATABASE_URL tidak ditemukan di Environment / Secrets!")
+else:
+    print("✅ DATABASE_URL berhasil dimuat.")
+
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+# Pengaturan engine agar stabil dengan Supabase Transaction Pooler (port 6543) & auto-reconnect
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_pre_ping": True,
+    "pool_recycle": 280,
+    "pool_size": 5,
+    "max_overflow": 10,
+}
+
 app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "fallback_secret_key").strip()
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24)
 
@@ -252,27 +266,32 @@ def login():
     if not data or not data.get("email") or not data.get("password"):
         return jsonify({"error": "Email dan password wajib diisi"}), 400
 
-    user = User.query.filter_by(email=data["email"]).first()
-    if user and bcrypt.check_password_hash(user.password, data["password"]):
-        access_token = create_access_token(
-            identity=str(user.id_user),
-            additional_claims={"role": user.role, "nama": user.nama_lengkap},
-        )
-        return (
-            jsonify(
-                {
-                    "message": "Login berhasil!",
-                    "token": access_token,
-                    "user": {
-                        "id_user": user.id_user,
-                        "nama_lengkap": user.nama_lengkap,
-                        "role": user.role,
-                    },
-                }
-            ),
-            200,
-        )
-    return jsonify({"error": "Email atau password salah!"}), 401
+    try:
+        user = User.query.filter_by(email=data["email"]).first()
+        if user and bcrypt.check_password_hash(user.password, data["password"]):
+            access_token = create_access_token(
+                identity=str(user.id_user),
+                additional_claims={"role": user.role, "nama": user.nama_lengkap},
+            )
+            return (
+                jsonify(
+                    {
+                        "message": "Login berhasil!",
+                        "token": access_token,
+                        "user": {
+                            "id_user": user.id_user,
+                            "nama_lengkap": user.nama_lengkap,
+                            "role": user.role,
+                        },
+                    }
+                ),
+                200,
+            )
+        return jsonify({"error": "Email atau password salah!"}), 401
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error saat proses login: {e}")
+        return jsonify({"error": f"Terjadi kesalahan server: {str(e)}"}), 500
 
 
 # ==========================================
@@ -724,6 +743,7 @@ def manage_profile(id_user):
 with app.app_context():
     try:
         db.create_all()
+        print("✅ Tabel database berhasil diverifikasi!")
     except Exception as e:
         print(f"⚠️ Peringatan inisialisasi database: {e}")
 
@@ -731,18 +751,16 @@ with app.app_context():
 # ==========================================
 # MOUNT FLASK & GRADIO KE FASTAPI (PORT 7860)
 # ==========================================
-import uvicorn
-
 with gr.Blocks(title="Smart Pest Trap Backend") as demo:
     gr.Markdown("### Smart Pest Trap AIoT Backend Service")
     gr.Markdown("API endpoints aktif di `/` dan `/api/...`.")
 
 fastapi_app = FastAPI()
 
-# Mount UI Gradio di /gradio agar tidak menimpa route /, /login, /register milik Flask
+# UI Gradio dipindah ke /gradio agar tidak menimpa / dan /login milik Flask
 fastapi_app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
-# Mount seluruh aplikasi Flask di root /
+# Seluruh endpoint Flask (/login, /register, /api/...) aktif di root /
 fastapi_app.mount("/", WSGIMiddleware(app))
 
 if __name__ == "__main__":
