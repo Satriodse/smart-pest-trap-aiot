@@ -31,10 +31,24 @@ export default function DashboardPage() {
 
   const [aiForecastData, setAiForecastData] = useState({
     latestPrediction: 0,
-    predictionDate: "",
+    predictionDate: "-",
     calculationTime: "",
     logs: [] as { tanggal_prediksi: string; jumlah_prediksi: number; waktu_kalkulasi: string }[]
   });
+
+  const formatIndoDate = (dateStr: string) => {
+    if (!dateStr) return "-";
+    const parts = dateStr.split(/[\sT]/)[0].split("-");
+    if (parts.length === 3) {
+      const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      return d.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+    }
+    return dateStr;
+  };
 
   const fetchDashboardData = async () => {
     try {
@@ -43,67 +57,68 @@ export default function DashboardPage() {
         const json = await res.json();
         
         let rawChartData = json.grafik || [];
-        
-        // --- INJEKSI DATA SEMENTARA UNTUK MEMPERBAIKI TAMPILAN ---
-        // Jika API Flask hanya mereturn 3 data (akibat limitasi 7 hari kalender),
-        // kita timpa dengan 7 data asli dari database detection_logs Anda agar UI merender 7 grafik.
-        // Silakan hapus blok if ini jika query SQL di backend Flask Anda sudah diperbaiki.
-        if (rawChartData.length < 7) {
-            rawChartData = [
-                { tanggal: '2026-10-20', total: 0 },
-                { tanggal: '2026-10-28', total: 0 },
-                { tanggal: '2026-11-01', total: 0 },
-                { tanggal: '2026-11-02', total: 0 },
-                { tanggal: '2026-11-03', total: 0 },
-                { tanggal: '2026-11-06', total: 0 },
-                { tanggal: '2026-11-09', total: 0 }
-            ];
-        }
-        // ---------------------------------------------------------
 
-        // 1. Parsing dan Kelompokkan Berdasarkan Tanggal yang ADA DI DATABASE
+        // 1. Tentukan batas waktu: Hari ini dan 6 Hari kebelakang
+        const targetToday = new Date();
+        targetToday.setHours(0, 0, 0, 0);
+        
+        const sixDaysAgo = new Date(targetToday);
+        sixDaysAgo.setDate(targetToday.getDate() - 6);
+
         let groupedData = new Map<string, { dateObj: Date; total: number }>();
-        
-        rawChartData.forEach((item: any) => {
-          let dateObj = new Date();
-          let dateStr = item.tanggal || "";
 
-          // Menggunakan parse integer manual agar terhindar dari bug Timezone UTC JavaScript
-          if (dateStr.includes('-') && dateStr.length >= 10) {
-            const parts = dateStr.split(' ')[0].split('-');
-            dateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-          } else if (dateStr.includes('/')) {
-            const parts = dateStr.split('/');
-            if (parts.length === 3) {
-              dateObj = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+        // 2. Pastikan Hari Ini (Today) selalu tampil di grafik sebagai ujung kanan
+        groupedData.set(targetToday.getTime().toString(), { 
+          dateObj: new Date(targetToday), 
+          total: 0 
+        });
+        
+        // 3. Ekstrak data dari DB, hanya simpan yang tercatat & masuk rentang 7 hari
+        rawChartData.forEach((item: any) => {
+          let dateStr = item.timestamp || item.tanggal || item.waktu || item.created_at || "";
+          let dateObj = new Date();
+
+          if (dateStr && typeof dateStr === 'string') {
+            if (dateStr.includes('-') && dateStr.length >= 10) {
+              const datePart = dateStr.split(/[\sT]/)[0];
+              const parts = datePart.split('-');
+              dateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            } else if (dateStr.includes('/')) {
+              const parts = dateStr.split('/');
+              if (parts.length === 3) {
+                dateObj = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+              }
             }
           }
           
           dateObj.setHours(0, 0, 0, 0);
 
-          if (!isNaN(dateObj.getTime())) {
-             const key = dateObj.getTime().toString(); 
+          // Cek apakah tanggal dari DB berada antara (Hari Ini - 6 Hari) sampai (Hari Ini)
+          if (dateObj.getTime() >= sixDaysAgo.getTime() && dateObj.getTime() <= targetToday.getTime()) {
+             const key = dateObj.getTime().toString();
+             
+             let amount = 0;
+             if (item.pest_count !== undefined && item.pest_count !== null) amount = parseInt(item.pest_count);
+             else if (item.total !== undefined && item.total !== null) amount = parseInt(item.total);
+             else if (item.hama !== undefined && item.hama !== null) amount = parseInt(item.hama);
+             else if (item.jumlah !== undefined && item.jumlah !== null) amount = parseInt(item.jumlah);
+             
+             if (isNaN(amount)) amount = 0;
+
              if (groupedData.has(key)) {
-                groupedData.get(key)!.total += (item.total || 0);
+                groupedData.get(key)!.total += amount; // Tambahkan ke hari yang sudah ada (termasuk hari ini)
              } else {
-                groupedData.set(key, { dateObj, total: item.total || 0 });
+                groupedData.set(key, { dateObj, total: amount }); // Buat entri hari baru yang tercatat di DB
              }
           }
         });
 
-        // 2. Ubah Map menjadi Array dari hari-hari yang tercatat di database
+        // 4. Ubah Map ke Array & Urutkan secara kronologis (Kiri: Terlama, Kanan: Terbaru/Hari ini)
         let uniqueDays = Array.from(groupedData.values());
-
-        // 3. Urutkan dari yang PALING LAMA ke PALING BARU (Kiri ke Kanan)
         uniqueDays.sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
         
-        // 4. Ambil MAKSIMAL 7 DATA TERAKHIR
-        let latestDays = uniqueDays.length > 7 
-            ? uniqueDays.slice(-7) 
-            : uniqueDays;
-
-        // 5. Format hasil untuk UI
-        const finalChartData = latestDays.map(item => {
+        // 5. Format hasil akhir untuk UI
+        const finalChartData = uniqueDays.map(item => {
             const d = item.dateObj.getDate().toString().padStart(2, '0');
             const m = item.dateObj.toLocaleString('id-ID', { month: 'short' });
             return {
@@ -115,19 +130,30 @@ export default function DashboardPage() {
 
         json.grafik = finalChartData;
         setDashboardData(json);
-      }
-      
-      setAiForecastData({
-        latestPrediction: 24, 
-        predictionDate: "10 Nov 2026",
-        calculationTime: "2026-11-09 09:16:47",
-        logs: [
-          { tanggal_prediksi: "04 Nov 2026", jumlah_prediksi: 24.081, waktu_kalkulasi: "2026-11-03 10:57:55" },
-          { tanggal_prediksi: "07 Nov 2026", jumlah_prediksi: 24.351, waktu_kalkulasi: "2026-11-06 11:11:22" },
-          { tanggal_prediksi: "10 Nov 2026", jumlah_prediksi: 24.136, waktu_kalkulasi: "2026-11-09 09:16:47" },
-        ]
-      });
 
+        // 6. Ambil data forecasting terbaru dari database (dikirim oleh backend)
+        const rawForecastLogs = Array.isArray(json.forecasting) ? json.forecasting : [];
+        if (rawForecastLogs.length > 0) {
+          const latest = rawForecastLogs[0];
+          setAiForecastData({
+            latestPrediction: Math.round(Number(latest.jumlah_prediksi) || 0),
+            predictionDate: formatIndoDate(latest.tanggal_prediksi),
+            calculationTime: latest.waktu_kalkulasi || "",
+            logs: rawForecastLogs.map((item: any) => ({
+              tanggal_prediksi: formatIndoDate(item.tanggal_prediksi),
+              jumlah_prediksi: Number(item.jumlah_prediksi) || 0,
+              waktu_kalkulasi: item.waktu_kalkulasi || ""
+            }))
+          });
+        } else {
+          setAiForecastData({
+            latestPrediction: 0,
+            predictionDate: "-",
+            calculationTime: "",
+            logs: []
+          });
+        }
+      }
     } catch (error) {
       console.error("Gagal memuat data", error);
     }
@@ -261,7 +287,7 @@ export default function DashboardPage() {
           <div className="flex justify-between items-center mb-8">
             <div className="flex items-center gap-2">
               <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
-              <h3 className="font-bold text-slate-900">Tren Populasi Hama (7 Deteksi Terakhir)</h3>
+              <h3 className="font-bold text-slate-900">Tren Populasi Hama</h3>
             </div>
           </div>
           
@@ -327,7 +353,9 @@ export default function DashboardPage() {
                 <p className="text-xs text-slate-500 font-medium">Hasil Kalkulasi Terbaru</p>
                 <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                  {new Date(aiForecastData.calculationTime).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' })} WIB
+                  {aiForecastData.calculationTime
+                    ? `${new Date(aiForecastData.calculationTime).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' })} WIB`
+                    : "-"}
                 </span>
               </div>
               <div className="mt-2 flex items-baseline gap-1.5">
@@ -350,7 +378,9 @@ export default function DashboardPage() {
                       <span className="text-xs font-bold text-indigo-600">{log.jumlah_prediksi.toFixed(3)}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-slate-400">Kalkulasi: {new Date(log.waktu_kalkulasi).toLocaleString("id-ID")}</span>
+                      <span className="text-[10px] text-slate-400">
+                        Kalkulasi: {log.waktu_kalkulasi ? new Date(log.waktu_kalkulasi).toLocaleString("id-ID") : "-"}
+                      </span>
                     </div>
                   </div>
                 ))}

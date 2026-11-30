@@ -1,5 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 
+gradio
+
 # --- Kebutuhan Web Backend & Database ---
 Flask
 Flask-SQLAlchemy
@@ -7,6 +9,8 @@ Flask-Bcrypt
 Flask-JWT-Extended
 Flask-Cors
 psycopg2-binary
+gunicorn
+pytz
 
 # --- Kebutuhan Koneksi Supabase & Environment ---
 supabase==2.3.4
