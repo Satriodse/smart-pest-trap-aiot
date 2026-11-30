@@ -13,13 +13,13 @@ gunicorn
 pytz
 
 # --- Kebutuhan Koneksi Supabase & Environment ---
-supabase==2.3.4
-python-dotenv==1.0.0
+supabase
+python-dotenv
 
 # --- Kebutuhan Machine Learning (Forecasting) ---
 scikit-learn==1.6.1
-pandas==2.2.3
-numpy==2.1.3
+pandas
+numpy
 
 # --- Kebutuhan Deep Learning (YOLO Deteksi Gambar) ---
 torch
