@@ -1,5 +1,5 @@
 gradio
-spaces
+fastapi
 uvicorn
 
 # --- Kebutuhan Web Backend & Database ---
