@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "https://satrioxd-smart-pest-backend.hf.space";
+
 export default function LogHamaPage() {
   // State untuk menyimpan data dari database
   const [logs, setLogs] = useState<any[]>([]);
@@ -28,7 +31,7 @@ export default function LogHamaPage() {
   // Fungsi Fetch Data dari Backend Flask
   const fetchLogs = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/user/logs");
+      const res = await fetch(`${API_BASE_URL}/api/user/logs`);
       if (res.ok) {
         const data = await res.json();
         setLogs(data.logs);

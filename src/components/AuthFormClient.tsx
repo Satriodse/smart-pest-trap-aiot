@@ -3,6 +3,9 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { z } from "zod";
 import { useAuthStore } from "../store/useAuthStore";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "https://satrioxd-smart-pest-backend.hf.space";
+
 // ==========================================
 // SKEMA VALIDASI ZOD
 // ==========================================
@@ -82,7 +85,7 @@ export default function AuthFormClient() {
     try {
       if (isLogin) {
         // === PROSES LOGIN API ===
-        const response = await fetch("http://localhost:5000/login", {
+        const response = await fetch(`${API_BASE_URL}/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
@@ -115,7 +118,7 @@ export default function AuthFormClient() {
 
       } else {
         // === PROSES REGISTER API ===
-        const response = await fetch("http://localhost:5000/register", {
+        const response = await fetch(`${API_BASE_URL}/register`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
