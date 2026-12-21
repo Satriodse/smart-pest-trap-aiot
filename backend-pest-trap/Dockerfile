@@ -16,7 +16,7 @@ ENV MPLCONFIGDIR=/tmp/matplotlib
 
 # 5. Upgrade pip (versi terkunci) lalu instal library
 COPY requirements.txt .
-RUN pip install --no-cache-dir pip==26.3.1
+RUN pip install --no-cache-dir --only-binary :all: pip==26.3.1
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 6. Salin hanya file backend yang diperlukan (app.py, best.pt, model_forecasting.pkl)

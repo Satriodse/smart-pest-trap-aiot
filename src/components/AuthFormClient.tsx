@@ -148,7 +148,7 @@ export default function AuthFormClient() {
           alert("Pendaftaran berhasil! Silakan masuk dengan akun Anda.");
           navigate("/login");
         } else {
-          if (data.error && data.error.includes("Email sudah terdaftar")) {
+          if (data.error?.includes("Email sudah terdaftar")) {
             setErrors({ email: data.error });
           } else {
             setErrors({ general: data.error || "Gagal mendaftar." });
@@ -193,7 +193,10 @@ export default function AuthFormClient() {
         {!isLogin && (
           <>
             <div>
-              <label className="block text-sm font-semibold text-gray-800 mb-2">
+              <label
+                htmlFor="auth-name"
+                className="block text-sm font-semibold text-gray-800 mb-2"
+              >
                 Nama Lengkap
               </label>
               <div className="relative">
@@ -213,6 +216,7 @@ export default function AuthFormClient() {
                   </svg>
                 </div>
                 <input
+                  id="auth-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -228,7 +232,10 @@ export default function AuthFormClient() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-800 mb-2">
+              <label
+                htmlFor="auth-phone"
+                className="block text-sm font-semibold text-gray-800 mb-2"
+              >
                 Nomor Handphone
               </label>
               <div className="relative">
@@ -248,6 +255,7 @@ export default function AuthFormClient() {
                   </svg>
                 </div>
                 <input
+                  id="auth-phone"
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -266,7 +274,10 @@ export default function AuthFormClient() {
 
         {/* INPUT EMAIL */}
         <div>
-          <label className="block text-sm font-semibold text-gray-800 mb-2">
+          <label
+            htmlFor="auth-email"
+            className="block text-sm font-semibold text-gray-800 mb-2"
+          >
             Email
           </label>
           <div className="relative">
@@ -286,6 +297,7 @@ export default function AuthFormClient() {
               </svg>
             </div>
             <input
+              id="auth-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -302,7 +314,10 @@ export default function AuthFormClient() {
 
         {/* INPUT PASSWORD */}
         <div>
-          <label className="block text-sm font-semibold text-gray-800 mb-2">
+          <label
+            htmlFor="auth-password"
+            className="block text-sm font-semibold text-gray-800 mb-2"
+          >
             Kata Sandi
           </label>
           <div className="relative">
@@ -322,6 +337,7 @@ export default function AuthFormClient() {
               </svg>
             </div>
             <input
+              id="auth-password"
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -333,6 +349,9 @@ export default function AuthFormClient() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={
+                showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
+              }
               className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600"
             >
               {showPassword ? (
@@ -382,7 +401,10 @@ export default function AuthFormClient() {
         {/* INPUT KONFIRMASI PASSWORD (Hanya Muncul saat Register) */}
         {!isLogin && (
           <div>
-            <label className="block text-sm font-semibold text-gray-800 mb-2">
+            <label
+              htmlFor="auth-confirm-password"
+              className="block text-sm font-semibold text-gray-800 mb-2"
+            >
               Konfirmasi Kata Sandi
             </label>
             <div className="relative">
@@ -402,6 +424,7 @@ export default function AuthFormClient() {
                 </svg>
               </div>
               <input
+                id="auth-confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -411,6 +434,11 @@ export default function AuthFormClient() {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                aria-label={
+                  showConfirmPassword
+                    ? "Sembunyikan konfirmasi kata sandi"
+                    : "Tampilkan konfirmasi kata sandi"
+                }
                 className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600"
               >
                 {showConfirmPassword ? (
@@ -461,8 +489,12 @@ export default function AuthFormClient() {
         {/* CHECKBOX "INGAT SAYA" & "LUPA KATA SANDI" (Hanya Muncul saat Login) */}
         {isLogin && (
           <div className="flex items-center justify-between pt-1">
-            <label className="flex items-center gap-2 cursor-pointer group">
+            <label
+              htmlFor="auth-remember"
+              className="flex items-center gap-2 cursor-pointer group"
+            >
               <input
+                id="auth-remember"
                 type="checkbox"
                 className="w-4 h-4 rounded border-gray-300 text-[#148348] focus:ring-[#148348] cursor-pointer"
               />
@@ -470,12 +502,12 @@ export default function AuthFormClient() {
                 Ingat saya
               </span>
             </label>
-            <a
-              href="#"
+            <button
+              type="button"
               className="text-sm font-bold text-[#148348] hover:text-green-800 transition-colors"
             >
               Lupa kata sandi?
-            </a>
+            </button>
           </div>
         )}
 

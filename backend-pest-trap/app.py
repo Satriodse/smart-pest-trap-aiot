@@ -21,10 +21,17 @@ from ultralytics import YOLO
 # 1. Muat Variabel Rahasia dari file .env
 load_dotenv()
 
-app = Flask(__name__)
+app = Flask(__name__)  # NOSONAR: REST API stateless berbasis JWT Bearer, bukan form cookie
 
 # 2. Konfigurasi CORS & Database
-CORS(app, resources={r"/*": {"origins": "*"}})
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://localhost:3000"
+    ).split(",")
+    if origin.strip()
+]
+CORS(app, resources={r"/*": {"origins": allowed_origins}})
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "fallback_secret_key")

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 
@@ -16,23 +16,25 @@ export default function AppLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    fetchUnreadCount();
+    const fetchUnreadCount = async () => {
+      try {
+        const res = await fetch("http://localhost:5000/api/user/notifications");
+        if (res.ok) {
+          const data = await res.json();
+          setUnreadCount(data.unread_count || 0);
+        }
+      } catch (error) {
+        console.error("Gagal memuat jumlah notifikasi", error);
+      }
+    };
+
+    void fetchUnreadCount();
     // Opsional: Polling setiap 10 detik untuk memperbarui badge notifikasi secara real-time
-    const interval = setInterval(fetchUnreadCount, 10000);
+    const interval = setInterval(() => {
+      void fetchUnreadCount();
+    }, 10000);
     return () => clearInterval(interval);
   }, []);
-
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await fetch("http://localhost:5000/api/user/notifications");
-      if (res.ok) {
-        const data = await res.json();
-        setUnreadCount(data.unread_count || 0);
-      }
-    } catch (error) {
-      console.error("Gagal memuat jumlah notifikasi", error);
-    }
-  };
 
   const handleLogout = () => {
     logout();
@@ -176,6 +178,7 @@ export default function AppLayout() {
         {/* Tombol Logout */}
         <div className="p-4 border-t border-slate-100">
           <button
+            type="button"
             onClick={handleLogout}
             className="flex items-center gap-3 px-4 py-3 w-full text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all font-medium cursor-pointer"
           >
@@ -205,6 +208,7 @@ export default function AppLayout() {
             {/* Ikon Lonceng Notifikasi (Mengarah ke halaman notifikasi dengan indikator titik merah jika ada unread) */}
             <Link
               to="/notifikasi"
+              aria-label="Notifikasi"
               className="relative text-slate-400 hover:text-slate-600 transition-colors"
             >
               <svg
@@ -272,8 +276,7 @@ export default function AppLayout() {
           </div>
 
           <footer className="mt-auto py-6 text-center text-slate-400 text-xs font-medium">
-            &copy; 2026 Smart Pest Trap AIoT. Proyek D3 Teknik Informatika SV
-            UNS.
+            © 2026 Smart Pest Trap AIoT. Proyek D3 Teknik Informatika SV UNS.
           </footer>
         </main>
       </div>
