@@ -1,19 +1,26 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
+
+interface NotificationItem {
+  id_alert: number;
+  pesan_alert: string;
+  status_baca: string;
+  waktu_alert: string;
+}
 
 export default function NotifikasiPage() {
   const user = useAuthStore((state: any) => state.user);
   const token = useAuthStore((state: any) => state.token);
   const currentUserId = user?.id_user ?? user?.id;
 
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     document.title = "Notifikasi - Smart Pest Trap";
     if (currentUserId || token) {
-      fetchNotifications();
+      void fetchNotifications();
     } else {
       setIsLoading(false);
     }
@@ -25,7 +32,7 @@ export default function NotifikasiPage() {
       headers["Content-Type"] = "application/json";
     }
     if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
+      headers.Authorization = `Bearer ${token}`;
     }
     return headers;
   };
@@ -62,7 +69,7 @@ export default function NotifikasiPage() {
         body: JSON.stringify({ id_alert, id_user: currentUserId }),
       });
       if (res.ok) {
-        fetchNotifications();
+        await fetchNotifications();
       }
     } catch (error) {
       console.error("Gagal memperbarui status notifikasi", error);
@@ -78,7 +85,7 @@ export default function NotifikasiPage() {
         body: JSON.stringify({ action: "read_all", id_user: currentUserId }),
       });
       if (res.ok) {
-        fetchNotifications();
+        await fetchNotifications();
       }
     } catch (error) {
       console.error("Gagal menandai semua dibaca", error);
@@ -114,7 +121,8 @@ export default function NotifikasiPage() {
         </div>
         {unreadCount > 0 && (
           <button
-            onClick={handleReadAll}
+            type="button"
+            onClick={() => void handleReadAll()}
             className="bg-[#148348] hover:bg-green-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors shadow-sm"
           >
             Tandai Semua Dibaca
@@ -126,13 +134,19 @@ export default function NotifikasiPage() {
         {/* ================= 2. KONTEN UTAMA (KIRI) ================= */}
         <div className="lg:col-span-2 flex flex-col gap-4">
           <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3">
-            <button className="bg-[#148348] text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm">
+            <button
+              type="button"
+              className="bg-[#148348] text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm"
+            >
               Semua{" "}
               <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs">
                 {notifications.length}
               </span>
             </button>
-            <button className="bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors">
+            <button
+              type="button"
+              className="bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors"
+            >
               Belum Dibaca{" "}
               <span className="bg-red-100 text-red-600 px-2 py-0.5 rounded-full text-xs">
                 {unreadCount}
@@ -154,10 +168,11 @@ export default function NotifikasiPage() {
                 const isUnread = notif.status_baca === "unread";
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={notif.id_alert}
-                    onClick={() => handleMarkAsRead(notif.id_alert)}
-                    className={`relative p-5 md:p-6 rounded-2xl border-l-[4px] shadow-sm flex flex-col sm:flex-row gap-5 cursor-pointer group transition-all ${
+                    onClick={() => void handleMarkAsRead(notif.id_alert)}
+                    className={`w-full text-left relative p-5 md:p-6 rounded-2xl border-l-[4px] shadow-sm flex flex-col sm:flex-row gap-5 cursor-pointer group transition-all ${
                       isUnread
                         ? "bg-[#fffbfb] border-l-red-500 border-y-red-100 border-r-red-100 hover:shadow-md hover:bg-[#fff5f5]"
                         : "bg-white border-l-[#148348] border-y-slate-200 border-r-slate-200 hover:shadow-md hover:bg-slate-50"
@@ -235,7 +250,7 @@ export default function NotifikasiPage() {
                         {isUnread ? "Penting" : "Dibaca"}
                       </span>
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}

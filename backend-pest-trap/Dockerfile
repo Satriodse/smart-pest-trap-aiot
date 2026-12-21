@@ -14,16 +14,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV YOLO_CONFIG_DIR=/tmp/Ultralytics
 ENV MPLCONFIGDIR=/tmp/matplotlib
 
-# 5. Salin requirements dan instal library
+# 5. Upgrade pip (versi terkunci) lalu instal library
 COPY requirements.txt .
-RUN pip install --upgrade pip
+RUN pip install --no-cache-dir pip==26.3.1
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 6. Salin seluruh file backend (app.py, best.pt, model_forecasting.pkl)
-COPY . .
+# 6. Salin hanya file backend yang diperlukan (app.py, best.pt, model_forecasting.pkl)
+COPY app.py best.pt model_forecasting.pkl ./
 
-# 7. Buat folder uploads dengan izin penuh
-RUN mkdir -p /app/uploads && chmod -R 777 /app/uploads
+# 7. Buat folder uploads dengan izin aman
+RUN mkdir -p /app/uploads && chmod -R 755 /app/uploads
 
 # 8. Buka port 5000 sesuai konfigurasi frontend, ESP32-CAM, dan docker-compose
 EXPOSE 5000

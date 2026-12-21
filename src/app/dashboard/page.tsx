@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useUIStore } from "../../store/useUIStore";
 
@@ -11,7 +11,7 @@ export default function DashboardPage() {
   useEffect(() => {
     document.title = "Dashboard - Smart Pest Trap";
     if (currentUserId || token) {
-      fetchDashboardData();
+      void fetchDashboardData();
     }
   }, [currentUserId, token]);
 
@@ -49,9 +49,9 @@ export default function DashboardPage() {
     const parts = dateStr.split(/[\sT]/)[0].split("-");
     if (parts.length === 3) {
       const d = new Date(
-        parseInt(parts[0]),
-        parseInt(parts[1]) - 1,
-        parseInt(parts[2]),
+        Number.parseInt(parts[0], 10),
+        Number.parseInt(parts[1], 10) - 1,
+        Number.parseInt(parts[2], 10),
       );
       return d.toLocaleDateString("id-ID", {
         day: "2-digit",
@@ -67,7 +67,7 @@ export default function DashboardPage() {
       const query = currentUserId ? `?id_user=${currentUserId}` : "";
       const headers: Record<string, string> = {};
       if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
+        headers.Authorization = `Bearer ${token}`;
       }
 
       const res = await fetch(
@@ -109,17 +109,17 @@ export default function DashboardPage() {
               const datePart = dateStr.split(/[\sT]/)[0];
               const parts = datePart.split("-");
               dateObj = new Date(
-                parseInt(parts[0]),
-                parseInt(parts[1]) - 1,
-                parseInt(parts[2]),
+                Number.parseInt(parts[0], 10),
+                Number.parseInt(parts[1], 10) - 1,
+                Number.parseInt(parts[2], 10),
               );
             } else if (dateStr.includes("/")) {
               const parts = dateStr.split("/");
               if (parts.length === 3) {
                 dateObj = new Date(
-                  parseInt(parts[2]),
-                  parseInt(parts[1]) - 1,
-                  parseInt(parts[0]),
+                  Number.parseInt(parts[2], 10),
+                  Number.parseInt(parts[1], 10) - 1,
+                  Number.parseInt(parts[0], 10),
                 );
               }
             }
@@ -135,18 +135,19 @@ export default function DashboardPage() {
 
             let amount = 0;
             if (item.pest_count !== undefined && item.pest_count !== null)
-              amount = parseInt(item.pest_count);
+              amount = Number.parseInt(String(item.pest_count), 10);
             else if (item.total !== undefined && item.total !== null)
-              amount = parseInt(item.total);
+              amount = Number.parseInt(String(item.total), 10);
             else if (item.hama !== undefined && item.hama !== null)
-              amount = parseInt(item.hama);
+              amount = Number.parseInt(String(item.hama), 10);
             else if (item.jumlah !== undefined && item.jumlah !== null)
-              amount = parseInt(item.jumlah);
+              amount = Number.parseInt(String(item.jumlah), 10);
 
-            if (isNaN(amount)) amount = 0;
+            if (Number.isNaN(amount)) amount = 0;
 
-            if (groupedData.has(key)) {
-              groupedData.get(key)!.total += amount;
+            const existing = groupedData.get(key);
+            if (existing) {
+              existing.total += amount;
             } else {
               groupedData.set(key, { dateObj, total: amount });
             }
@@ -243,6 +244,7 @@ export default function DashboardPage() {
           </div>
 
           <button
+            type="button"
             onClick={toggleSidebar}
             className="flex items-center justify-between gap-6 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:bg-slate-50 transition-colors"
           >
@@ -298,6 +300,7 @@ export default function DashboardPage() {
           </span>
           {["All", "Sektor A", "Sektor B", "Sektor C"].map((sector) => (
             <button
+              type="button"
               key={sector}
               onClick={() => setSelectedSector(sector)}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -463,7 +466,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="flex justify-around items-end h-full gap-4 pt-10 pb-6 px-4 border-b border-slate-200">
-                {dashboardData.grafik.map((item, index) => {
+                {dashboardData.grafik.map((item) => {
                   const maxHeight = 150;
                   const maxVal = Math.max(
                     ...dashboardData.grafik.map((g) => g.total),
@@ -473,7 +476,7 @@ export default function DashboardPage() {
 
                   return (
                     <div
-                      key={index}
+                      key={`${item.hari}-${item.tanggal}`}
                       className="flex flex-col items-center gap-1.5 flex-1"
                     >
                       <span className="text-xs font-bold text-[#148348]">
@@ -593,9 +596,9 @@ export default function DashboardPage() {
               </div>
 
               <div className="max-h-[140px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                {aiForecastData.logs.map((log, idx) => (
+                {aiForecastData.logs.map((log) => (
                   <div
-                    key={idx}
+                    key={`${log.tanggal_prediksi}-${log.waktu_kalkulasi}`}
                     className="flex flex-col bg-white/70 p-3 rounded-lg border border-white hover:bg-white transition-colors"
                   >
                     <div className="flex justify-between items-center mb-1">

@@ -1,9 +1,9 @@
+import math
 import os
 import pickle
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
-import pytz
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 from flask_bcrypt import Bcrypt
@@ -43,7 +43,7 @@ jwt = JWTManager(app)
 # ==========================================
 # KONFIGURASI ZONA WAKTU INDONESIA (WIB)
 # ==========================================
-tz_id = pytz.timezone("Asia/Jakarta")
+tz_id = timezone(timedelta(hours=7))
 
 
 def get_wib_time():
@@ -242,7 +242,7 @@ def hitung_forecasting_besok(id_log_terbaru=None, allowed_node_ids=None):
     ramalan = max(0.0, round(float(model_rf.predict(X_besok[fitur_rf])[0]), 2))
 
     # Fallback jika model Random Forest masih mengembalikan 0 padahal ada tangkapan aktif
-    if ramalan == 0.0 and hari_aktif:
+    if math.isclose(ramalan, 0.0) and hari_aktif:
         ramalan = round((0.6 * lag_1_efektif) + (0.4 * rolling_aktif), 2)
 
     if allowed_node_ids is not None:
@@ -1010,4 +1010,8 @@ def manage_profile(id_user):
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(
+        host=os.getenv("APP_HOST", "127.0.0.1"),
+        port=int(os.getenv("APP_PORT", "5000")),
+        debug=os.getenv("FLASK_DEBUG", "false").lower() == "true",
+    )

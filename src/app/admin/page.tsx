@@ -8,8 +8,8 @@ export default function AdminPage() {
 
   useEffect(() => {
     document.title = "Admin Dashboard - Smart Pest Trap";
-    fetchDevices();
-    fetchUsers();
+    void fetchDevices();
+    void fetchUsers();
   }, []);
 
   // Menentukan tab aktif berdasarkan Route URL
@@ -98,13 +98,13 @@ export default function AdminPage() {
 
       const data = await res.json();
       if (res.ok) {
-        alert("Sukses: " + data.message);
+        alert(`Sukses: ${data.message}`);
         setDeviceForm({ mac: "", location: "", userId: "" });
-        fetchDevices(); // Refresh tabel setelah berhasil simpan
+        await fetchDevices(); // Refresh tabel setelah berhasil simpan
       } else {
-        alert("Gagal: " + data.error);
+        alert(`Gagal: ${data.error}`);
       }
-    } catch (error) {
+    } catch {
       alert("Terjadi kesalahan jaringan saat menyimpan perangkat.");
     }
   };
@@ -134,13 +134,13 @@ export default function AdminPage() {
 
       const data = await res.json();
       if (res.ok) {
-        alert("Sukses: " + data.message);
+        alert(`Sukses: ${data.message}`);
         setUserForm({ name: "", email: "", password: "", role: "Petani" });
-        fetchUsers(); // Refresh tabel setelah berhasil simpan
+        await fetchUsers(); // Refresh tabel setelah berhasil simpan
       } else {
-        alert("Gagal: " + data.error);
+        alert(`Gagal: ${data.error}`);
       }
-    } catch (error) {
+    } catch {
       alert("Terjadi kesalahan jaringan saat menyimpan pengguna.");
     }
   };
@@ -232,15 +232,14 @@ export default function AdminPage() {
                 </span>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 leading-relaxed font-medium">
-                {device.lastActive
-                  .split("\n")
-                  .map((line: string, i: number) => (
-                    <div key={i}>{line}</div>
-                  ))}
+                {device.lastActive.split("\n").map((line: string) => (
+                  <div key={`${device.id}-${line}`}>{line}</div>
+                ))}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-center">
                 <div className="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
+                    type="button"
                     className="w-8 h-8 rounded-lg border border-blue-200 text-blue-600 flex items-center justify-center hover:bg-blue-50 transition-colors"
                     title="Edit"
                   >
@@ -259,6 +258,7 @@ export default function AdminPage() {
                     </svg>
                   </button>
                   <button
+                    type="button"
                     onClick={() => deleteDevice(device.id)}
                     className="w-8 h-8 rounded-lg border border-red-200 text-red-500 flex items-center justify-center hover:bg-red-50 transition-colors"
                     title="Hapus"
@@ -302,6 +302,7 @@ export default function AdminPage() {
           </span>
           <div className="flex gap-2">
             <button
+              type="button"
               className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-400 disabled:opacity-50"
               disabled
             >
@@ -319,10 +320,14 @@ export default function AdminPage() {
                 ></path>
               </svg>
             </button>
-            <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-sm shadow-sm">
+            <button
+              type="button"
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-sm shadow-sm"
+            >
               1
             </button>
             <button
+              type="button"
               className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-400 disabled:opacity-50"
               disabled
             >
@@ -352,8 +357,9 @@ export default function AdminPage() {
       {activeTab === "dashboard" && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-            <div
-              className="bg-[#f8fafc] rounded-2xl border border-slate-100 p-6 flex items-start gap-4 hover:border-blue-200 transition-colors cursor-pointer"
+            <button
+              type="button"
+              className="w-full text-left bg-[#f8fafc] rounded-2xl border border-slate-100 p-6 flex items-start gap-4 hover:border-blue-200 transition-colors cursor-pointer"
               onClick={() => navigate("/admin/perangkat")}
             >
               <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
@@ -380,7 +386,7 @@ export default function AdminPage() {
                 </h3>
                 <p className="text-[11px] text-slate-500">Node terdaftar</p>
               </div>
-            </div>
+            </button>
 
             <div className="bg-[#f0fdf4] rounded-2xl border border-green-100 p-6 flex items-start gap-4">
               <div className="w-12 h-12 rounded-full bg-green-200 text-green-700 flex items-center justify-center flex-shrink-0">
@@ -438,8 +444,9 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <div
-              className="bg-[#f8fafc] rounded-2xl border border-slate-100 p-6 flex items-start gap-4 hover:border-blue-200 transition-colors cursor-pointer"
+            <button
+              type="button"
+              className="w-full text-left bg-[#f8fafc] rounded-2xl border border-slate-100 p-6 flex items-start gap-4 hover:border-blue-200 transition-colors cursor-pointer"
               onClick={() => navigate("/admin/pengguna")}
             >
               <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
@@ -464,7 +471,7 @@ export default function AdminPage() {
                 </h3>
                 <p className="text-[11px] text-slate-500">Akun terdaftar</p>
               </div>
-            </div>
+            </button>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mt-6">
@@ -497,6 +504,7 @@ export default function AdminPage() {
               </div>
 
               <button
+                type="button"
                 onClick={() => navigate("/admin/perangkat")}
                 className="bg-[#1c64f2] hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg flex items-center gap-2 transition-colors shadow-sm"
               >
@@ -535,10 +543,14 @@ export default function AdminPage() {
 
               <form onSubmit={handleAddDevice} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  <label
+                    htmlFor="device-mac"
+                    className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                  >
                     MAC Address *
                   </label>
                   <input
+                    id="device-mac"
                     type="text"
                     placeholder="Contoh: A4:C1:38:1A:2B"
                     value={deviceForm.mac}
@@ -550,10 +562,14 @@ export default function AdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  <label
+                    htmlFor="device-location"
+                    className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                  >
                     Lokasi Lahan *
                   </label>
                   <input
+                    id="device-location"
                     type="text"
                     placeholder="Contoh: Sektor E"
                     value={deviceForm.location}
@@ -565,10 +581,14 @@ export default function AdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  <label
+                    htmlFor="device-user-id"
+                    className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                  >
                     User ID Pemilik *
                   </label>
                   <select
+                    id="device-user-id"
                     value={deviceForm.userId}
                     onChange={(e) =>
                       setDeviceForm({ ...deviceForm, userId: e.target.value })
@@ -654,10 +674,14 @@ export default function AdminPage() {
 
               <form onSubmit={handleAddUser} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  <label
+                    htmlFor="user-name"
+                    className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                  >
                     Nama Lengkap *
                   </label>
                   <input
+                    id="user-name"
                     type="text"
                     value={userForm.name}
                     onChange={(e) =>
@@ -668,10 +692,14 @@ export default function AdminPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  <label
+                    htmlFor="user-email"
+                    className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                  >
                     Email *
                   </label>
                   <input
+                    id="user-email"
                     type="email"
                     value={userForm.email}
                     onChange={(e) =>
@@ -684,10 +712,14 @@ export default function AdminPage() {
 
                 {/* KOTAK INPUT PASSWORD BARU */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  <label
+                    htmlFor="user-password"
+                    className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                  >
                     Password *
                   </label>
                   <input
+                    id="user-password"
                     type="password"
                     value={userForm.password}
                     onChange={(e) =>
@@ -699,10 +731,14 @@ export default function AdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  <label
+                    htmlFor="user-role"
+                    className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                  >
                     Hak Akses (Role)
                   </label>
                   <select
+                    id="user-role"
                     value={userForm.role}
                     onChange={(e) =>
                       setUserForm({ ...userForm, role: e.target.value })
@@ -812,6 +848,7 @@ export default function AdminPage() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         <button
+                          type="button"
                           onClick={() => deleteUser(u.id)}
                           className="opacity-0 group-hover:opacity-100 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition-all"
                           title="Hapus"

@@ -24,8 +24,7 @@ export default function PengaturanPage() {
   useEffect(() => {
     document.title = "Pengaturan - Smart Pest Trap";
 
-    // Trik mengatasi error TypeScript ts(2339) dengan casting 'as any'
-    const userId = (user as any)?.id_user;
+    const userId = (user as { id_user?: number } | null)?.id_user;
 
     // 1. Ambil data profil dari database
     if (userId) {
@@ -70,7 +69,7 @@ export default function PengaturanPage() {
   const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const userId = (user as any)?.id_user;
+    const userId = (user as { id_user?: number } | null)?.id_user;
     if (!userId) {
       alert("Sesi login bermasalah, tidak dapat menyimpan data.");
       return;
@@ -141,7 +140,10 @@ export default function PengaturanPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
             {/* Input Nama Lengkap */}
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label
+                htmlFor="profile-name"
+                className="block text-sm font-semibold text-slate-700 mb-2"
+              >
                 Nama Lengkap
               </label>
               <div className="relative">
@@ -161,6 +163,7 @@ export default function PengaturanPage() {
                   </svg>
                 </div>
                 <input
+                  id="profile-name"
                   type="text"
                   name="name"
                   value={formData.name}
@@ -172,7 +175,10 @@ export default function PengaturanPage() {
 
             {/* Input Nomor HP */}
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label
+                htmlFor="profile-phone"
+                className="block text-sm font-semibold text-slate-700 mb-2"
+              >
                 Nomor Handphone
               </label>
               <div className="relative">
@@ -192,6 +198,7 @@ export default function PengaturanPage() {
                   </svg>
                 </div>
                 <input
+                  id="profile-phone"
                   type="text"
                   name="phone"
                   value={formData.phone}
@@ -203,7 +210,10 @@ export default function PengaturanPage() {
 
             {/* Input Email (Disabled) */}
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label
+                htmlFor="profile-email"
+                className="block text-sm font-semibold text-slate-700 mb-2"
+              >
                 Email
               </label>
               <div className="relative">
@@ -223,6 +233,7 @@ export default function PengaturanPage() {
                   </svg>
                 </div>
                 <input
+                  id="profile-email"
                   type="email"
                   name="email"
                   value={formData.email}
@@ -234,9 +245,9 @@ export default function PengaturanPage() {
 
             {/* Tombol Ubah Kata Sandi (Disabled UI) */}
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <span className="block text-sm font-semibold text-slate-700 mb-2">
                 Ubah Kata Sandi
-              </label>
+              </span>
               <button
                 type="button"
                 disabled
@@ -343,9 +354,13 @@ export default function PengaturanPage() {
 
             <div className="space-y-4">
               {/* Opsi Aplikasi */}
-              <label className="flex gap-4 cursor-pointer group">
+              <label
+                htmlFor="notif-trap-app"
+                className="flex gap-4 cursor-pointer group"
+              >
                 <div className="mt-1 relative flex items-center justify-center">
                   <input
+                    id="notif-trap-app"
                     type="checkbox"
                     className="peer w-5 h-5 appearance-none rounded border-2 border-slate-300 checked:bg-[#148348] checked:border-[#148348] transition-colors cursor-pointer"
                     checked={preferences.trap_app}
@@ -389,9 +404,13 @@ export default function PengaturanPage() {
               </label>
 
               {/* Opsi WhatsApp */}
-              <label className="flex gap-4 cursor-pointer group">
+              <label
+                htmlFor="notif-trap-wa"
+                className="flex gap-4 cursor-pointer group"
+              >
                 <div className="mt-1 relative flex items-center justify-center">
                   <input
+                    id="notif-trap-wa"
                     type="checkbox"
                     className="peer w-5 h-5 appearance-none rounded border-2 border-slate-300 checked:bg-[#148348] checked:border-[#148348] transition-colors cursor-pointer"
                     checked={preferences.trap_wa}
@@ -445,9 +464,13 @@ export default function PengaturanPage() {
 
             <div className="space-y-4">
               {/* Opsi Aplikasi */}
-              <label className="flex gap-4 cursor-pointer group">
+              <label
+                htmlFor="notif-report-app"
+                className="flex gap-4 cursor-pointer group"
+              >
                 <div className="mt-1 relative flex items-center justify-center">
                   <input
+                    id="notif-report-app"
                     type="checkbox"
                     className="peer w-5 h-5 appearance-none rounded border-2 border-slate-300 checked:bg-[#148348] checked:border-[#148348] transition-colors cursor-pointer"
                     checked={preferences.report_app}
@@ -491,9 +514,13 @@ export default function PengaturanPage() {
               </label>
 
               {/* Opsi WhatsApp */}
-              <label className="flex gap-4 cursor-pointer group">
+              <label
+                htmlFor="notif-report-wa"
+                className="flex gap-4 cursor-pointer group"
+              >
                 <div className="mt-1 relative flex items-center justify-center">
                   <input
+                    id="notif-report-wa"
                     type="checkbox"
                     className="peer w-5 h-5 appearance-none rounded border-2 border-slate-300 checked:bg-[#148348] checked:border-[#148348] transition-colors cursor-pointer"
                     checked={preferences.report_wa}

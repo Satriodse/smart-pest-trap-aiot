@@ -1,5 +1,13 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
+
+interface LogItem {
+  id_log: number;
+  image_url: string;
+  node_id: string;
+  timestamp: string;
+  pest_count: number;
+}
 
 export default function LogHamaPage() {
   const user = useAuthStore((state: any) => state.user);
@@ -7,7 +15,7 @@ export default function LogHamaPage() {
   const currentUserId = user?.id_user ?? user?.id;
 
   // State untuk menyimpan data dari database
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<LogItem[]>([]);
   const [stats, setStats] = useState({ total_hama_3_hari: 0, status: "Aman" });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -25,7 +33,7 @@ export default function LogHamaPage() {
   useEffect(() => {
     document.title = "Log Hama - Smart Pest Trap";
     if (currentUserId || token) {
-      fetchLogs();
+      void fetchLogs();
     } else {
       setIsLoading(false);
     }
@@ -38,7 +46,7 @@ export default function LogHamaPage() {
       const query = currentUserId ? `?id_user=${currentUserId}` : "";
       const headers: Record<string, string> = {};
       if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
+        headers.Authorization = `Bearer ${token}`;
       }
 
       const res = await fetch(`http://localhost:5000/api/user/logs${query}`, {
@@ -218,7 +226,8 @@ export default function LogHamaPage() {
         {/* Tombol Reset */}
         <div className="px-4 py-3 flex items-center">
           <button
-            onClick={fetchLogs}
+            type="button"
+            onClick={() => void fetchLogs()}
             className="w-full flex items-center justify-center gap-2 border border-[#148348] text-[#148348] hover:bg-green-50 font-medium px-4 py-2.5 rounded-xl transition-colors text-sm"
           >
             <svg
@@ -252,7 +261,10 @@ export default function LogHamaPage() {
             </h3>
             <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
               <span>Urutkan:</span>
-              <button className="flex items-center gap-2 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50">
+              <button
+                type="button"
+                className="flex items-center gap-2 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50"
+              >
                 Terbaru
                 <svg
                   className="w-4 h-4"
@@ -283,53 +295,72 @@ export default function LogHamaPage() {
             ) : (
               <ul className="divide-y divide-slate-100">
                 {currentLogs.map((log) => (
-                  <li
-                    key={log.id_log}
-                    onClick={() => setSelectedImage(log.image_url)}
-                    className="p-5 hover:bg-slate-50 transition-colors flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-5">
-                      <div className="w-16 h-16 rounded-xl bg-slate-200 border border-slate-200 flex-shrink-0 flex items-center justify-center overflow-hidden relative">
-                        <img
-                          src={log.image_url}
-                          alt="Thumbnail ESP32"
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                          onError={(e) => {
-                            e.currentTarget.src =
-                              "https://via.placeholder.com/150?text=No+Image";
-                          }}
-                        />
-                      </div>
+                  <li key={log.id_log}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedImage(log.image_url)}
+                      className="w-full text-left p-5 hover:bg-slate-50 transition-colors flex items-center justify-between group cursor-pointer"
+                    >
+                      <div className="flex items-center gap-5">
+                        <div className="w-16 h-16 rounded-xl bg-slate-200 border border-slate-200 flex-shrink-0 flex items-center justify-center overflow-hidden relative">
+                          <img
+                            src={log.image_url}
+                            alt="Thumbnail ESP32"
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                            onError={(e) => {
+                              e.currentTarget.src =
+                                "https://via.placeholder.com/150?text=No+Image";
+                            }}
+                          />
+                        </div>
 
-                      <div>
-                        <h4 className="font-bold text-slate-900 text-base mb-1">
-                          Deteksi Hama
-                        </h4>
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs font-medium text-slate-500">
-                          <span className="flex items-center gap-1.5">
-                            <svg
-                              className="w-4 h-4 text-slate-400"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                              ></path>
-                            </svg>
-                            {log.node_id}
-                          </span>
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-base mb-1">
+                            Deteksi Hama
+                          </h4>
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs font-medium text-slate-500">
+                            <span className="flex items-center gap-1.5">
+                              <svg
+                                className="w-4 h-4 text-slate-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth="2"
+                                  d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                                ></path>
+                              </svg>
+                              {log.node_id}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-6">
-                      <span className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                      <div className="flex items-center gap-6">
+                        <span className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                          <svg
+                            className="w-4 h-4 text-slate-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                            ></path>
+                          </svg>
+                          {formatWaktu(log.timestamp)}
+                        </span>
+                        <div className="bg-green-50 border border-green-100 text-[#148348] px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap min-w-[75px] text-center">
+                          {log.pest_count} ekor
+                        </div>
                         <svg
-                          className="w-4 h-4 text-slate-400"
+                          className="w-5 h-5 text-slate-300 group-hover:text-slate-500 transition-colors"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -338,28 +369,11 @@ export default function LogHamaPage() {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                             strokeWidth="2"
-                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                            d="M9 5l7 7-7 7"
                           ></path>
                         </svg>
-                        {formatWaktu(log.timestamp)}
-                      </span>
-                      <div className="bg-green-50 border border-green-100 text-[#148348] px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap min-w-[75px] text-center">
-                        {log.pest_count} ekor
                       </div>
-                      <svg
-                        className="w-5 h-5 text-slate-300 group-hover:text-slate-500 transition-colors"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M9 5l7 7-7 7"
-                        ></path>
-                      </svg>
-                    </div>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -384,6 +398,7 @@ export default function LogHamaPage() {
 
               <div className="flex items-center gap-2 ml-auto sm:ml-0">
                 <button
+                  type="button"
                   onClick={() =>
                     setCurrentPage((prev) => Math.max(prev - 1, 1))
                   }
@@ -413,6 +428,7 @@ export default function LogHamaPage() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() =>
                     setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                   }
@@ -562,7 +578,9 @@ export default function LogHamaPage() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fade-in">
           <div className="relative bg-white rounded-2xl overflow-hidden shadow-2xl max-w-3xl w-full">
             <button
+              type="button"
               onClick={() => setSelectedImage(null)}
+              aria-label="Tutup gambar"
               className="absolute top-4 right-4 bg-slate-900/50 hover:bg-slate-900 text-white w-10 h-10 rounded-full flex items-center justify-center transition-colors z-10"
             >
               <svg
