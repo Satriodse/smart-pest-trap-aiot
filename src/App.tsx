@@ -5,16 +5,15 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 // Import Halaman
 import AdminPage from "./app/admin/page";
 import DashboardPage from "./app/dashboard/page";
-import LogHamaPage from './app/log/page';
-import NotifikasiPage from './app/notifikasi/page';
-import PengaturanPage from './app/pengaturan/page';
+import LogHamaPage from "./app/log/page";
 import LoginPage from "./app/login/page";
+import NotifikasiPage from "./app/notifikasi/page";
 import LandingPage from "./app/page";
+import PengaturanPage from "./app/pengaturan/page";
 import RegisterPage from "./app/register/page";
-
+import AdminLayout from "./components/AdminLayout"; // <-- Layout Admin (Biru) diimpor di sini
 // Import Layouts
 import AppLayout from "./components/AppLayout";
-import AdminLayout from "./components/AdminLayout"; // <-- Layout Admin (Biru) diimpor di sini
 
 export default function App() {
   const [queryClient] = useState(
@@ -51,12 +50,11 @@ export default function App() {
           <Route element={<AdminLayout />}>
             {/* Rute utama admin */}
             <Route path="/admin" element={<AdminPage />} />
-            
+
             {/* Rute sub-menu admin agar link di sidebar berfungsi dan berganti tab otomatis */}
             <Route path="/admin/perangkat" element={<AdminPage />} />
             <Route path="/admin/pengguna" element={<AdminPage />} />
           </Route>
-
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>

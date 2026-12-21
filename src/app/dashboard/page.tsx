@@ -51,7 +51,7 @@ export default function DashboardPage() {
       const d = new Date(
         parseInt(parts[0]),
         parseInt(parts[1]) - 1,
-        parseInt(parts[2])
+        parseInt(parts[2]),
       );
       return d.toLocaleDateString("id-ID", {
         day: "2-digit",
@@ -72,12 +72,12 @@ export default function DashboardPage() {
 
       const res = await fetch(
         `http://localhost:5000/api/user/dashboard${query}`,
-        { headers }
+        { headers },
       );
       if (res.ok) {
         const json = await res.json();
 
-        let rawChartData = json.grafik || [];
+        const rawChartData = json.grafik || [];
 
         // 1. Tentukan batas waktu: Hari ini dan 6 Hari kebelakang
         const targetToday = new Date();
@@ -86,7 +86,7 @@ export default function DashboardPage() {
         const sixDaysAgo = new Date(targetToday);
         sixDaysAgo.setDate(targetToday.getDate() - 6);
 
-        let groupedData = new Map<string, { dateObj: Date; total: number }>();
+        const groupedData = new Map<string, { dateObj: Date; total: number }>();
 
         // 2. Pastikan Hari Ini (Today) selalu tampil di grafik sebagai ujung kanan
         groupedData.set(targetToday.getTime().toString(), {
@@ -96,8 +96,12 @@ export default function DashboardPage() {
 
         // 3. Ekstrak data dari DB, hanya simpan yang tercatat & masuk rentang 7 hari
         rawChartData.forEach((item: any) => {
-          let dateStr =
-            item.timestamp || item.tanggal || item.waktu || item.created_at || "";
+          const dateStr =
+            item.timestamp ||
+            item.tanggal ||
+            item.waktu ||
+            item.created_at ||
+            "";
           let dateObj = new Date();
 
           if (dateStr && typeof dateStr === "string") {
@@ -107,7 +111,7 @@ export default function DashboardPage() {
               dateObj = new Date(
                 parseInt(parts[0]),
                 parseInt(parts[1]) - 1,
-                parseInt(parts[2])
+                parseInt(parts[2]),
               );
             } else if (dateStr.includes("/")) {
               const parts = dateStr.split("/");
@@ -115,7 +119,7 @@ export default function DashboardPage() {
                 dateObj = new Date(
                   parseInt(parts[2]),
                   parseInt(parts[1]) - 1,
-                  parseInt(parts[0])
+                  parseInt(parts[0]),
                 );
               }
             }
@@ -150,7 +154,7 @@ export default function DashboardPage() {
         });
 
         // 4. Ubah Map ke Array & Urutkan secara kronologis
-        let uniqueDays = Array.from(groupedData.values());
+        const uniqueDays = Array.from(groupedData.values());
         uniqueDays.sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
 
         // 5. Format hasil akhir untuk UI
@@ -463,7 +467,7 @@ export default function DashboardPage() {
                   const maxHeight = 150;
                   const maxVal = Math.max(
                     ...dashboardData.grafik.map((g) => g.total),
-                    10
+                    10,
                   );
                   const barHeight = (item.total / maxVal) * maxHeight;
 
@@ -560,7 +564,7 @@ export default function DashboardPage() {
                   </svg>
                   {aiForecastData.calculationTime
                     ? `${new Date(
-                        aiForecastData.calculationTime
+                        aiForecastData.calculationTime,
                       ).toLocaleTimeString("id-ID", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -607,7 +611,7 @@ export default function DashboardPage() {
                         Kalkulasi:{" "}
                         {log.waktu_kalkulasi
                           ? new Date(log.waktu_kalkulasi).toLocaleString(
-                              "id-ID"
+                              "id-ID",
                             )
                           : "-"}
                       </span>

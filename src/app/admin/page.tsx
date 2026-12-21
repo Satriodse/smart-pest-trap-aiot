@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import type React from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 export default function AdminPage() {
@@ -231,9 +232,11 @@ export default function AdminPage() {
                 </span>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 leading-relaxed font-medium">
-                {device.lastActive.split("\n").map((line: string, i: number) => (
-                  <div key={i}>{line}</div>
-                ))}
+                {device.lastActive
+                  .split("\n")
+                  .map((line: string, i: number) => (
+                    <div key={i}>{line}</div>
+                  ))}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-center">
                 <div className="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -402,7 +405,9 @@ export default function AdminPage() {
                 <h3 className="text-3xl font-extrabold text-[#1a365d] mb-1">
                   {onlineDevices}
                 </h3>
-                <p className="text-[11px] text-slate-500">Terhubung ke server</p>
+                <p className="text-[11px] text-slate-500">
+                  Terhubung ke server
+                </p>
               </div>
             </div>
 
@@ -485,8 +490,8 @@ export default function AdminPage() {
                     Daftar Perangkat
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Kelola dan pantau seluruh perangkat ESP32-CAM yang
-                    terdaftar pada sistem.
+                    Kelola dan pantau seluruh perangkat ESP32-CAM yang terdaftar
+                    pada sistem.
                   </p>
                 </div>
               </div>

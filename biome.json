@@ -9,9 +9,24 @@
     "enabled": true,
     "rules": {
       "recommended": true,
-      "a11y": { "noLabelWithoutControl": "off", "useButtonType": "off" },
-      "performance": { "noImgElement": "off" },
-      "suspicious": { "noDocumentCookie": "off" }
+      "a11y": {
+        "noLabelWithoutControl": "off",
+        "useButtonType": "off",
+        "noSvgWithoutTitle": "off",
+        "useKeyWithClickEvents": "warn",
+        "noStaticElementInteractions": "warn",
+        "useValidAnchor": "warn"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "warn"
+      },
+      "performance": {
+        "noImgElement": "off"
+      },
+      "suspicious": {
+        "noDocumentCookie": "off",
+        "noArrayIndexKey": "warn"
+      }
     }
   },
   "css": {

@@ -39,7 +39,7 @@ export default function NotifikasiPage() {
         `http://localhost:5000/api/user/notifications${query}`,
         {
           headers: getAuthHeaders(false),
-        }
+        },
       );
       if (res.ok) {
         const data = await res.json();
@@ -248,9 +248,9 @@ export default function NotifikasiPage() {
             Informasi Sistem Notifikasi
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Sistem otomatis mengirimkan peringatan apabila hasil jepretan
-            kamera ESP32-CAM mendeteksi jumlah hama melampaui batas ambang
-            normal (50 ekor).
+            Sistem otomatis mengirimkan peringatan apabila hasil jepretan kamera
+            ESP32-CAM mendeteksi jumlah hama melampaui batas ambang normal (50
+            ekor).
           </p>
           <div className="p-4 bg-yellow-50 rounded-xl border border-yellow-100 text-xs text-yellow-800 leading-relaxed">
             Klik pada salah satu kartu notifikasi untuk mengubah statusnya
