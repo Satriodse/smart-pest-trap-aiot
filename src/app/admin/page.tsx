@@ -39,7 +39,7 @@ export default function AdminPage() {
   // ==========================================
   const fetchDevices = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/admin/perangkat");
+      const res = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/admin/perangkat");
       if (res.ok) {
         const data = await res.json();
         // Format data backend agar sesuai dengan struktur tabel frontend
@@ -62,7 +62,7 @@ export default function AdminPage() {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/admin/users");
+      const res = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/admin/users");
       if (res.ok) {
         const data = await res.json();
         const formattedData = data.map((u: any) => ({
@@ -86,7 +86,7 @@ export default function AdminPage() {
     if (!deviceForm.mac || !deviceForm.location || !deviceForm.userId) return;
 
     try {
-      const res = await fetch("http://localhost:5000/api/admin/perangkat", {
+      const res = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/admin/perangkat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -121,7 +121,7 @@ export default function AdminPage() {
     if (!userForm.name || !userForm.email || !userForm.password) return;
 
     try {
-      const res = await fetch("http://localhost:5000/api/admin/users", {
+      const res = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

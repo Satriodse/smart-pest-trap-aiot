@@ -43,7 +43,7 @@ export default function NotifikasiPage() {
     try {
       const query = currentUserId ? `?id_user=${currentUserId}` : "";
       const res = await fetch(
-        `http://localhost:5000/api/user/notifications${query}`,
+        `https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/notifications${query}`,
         {
           headers: getAuthHeaders(false),
         },
@@ -63,7 +63,7 @@ export default function NotifikasiPage() {
   // Fungsi menandai satu notifikasi telah dibaca
   const handleMarkAsRead = async (id_alert: number) => {
     try {
-      const res = await fetch("http://localhost:5000/api/user/notifications", {
+      const res = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/notifications", {
         method: "POST",
         headers: getAuthHeaders(true),
         body: JSON.stringify({ id_alert, id_user: currentUserId }),
@@ -79,7 +79,7 @@ export default function NotifikasiPage() {
   // Fungsi menandai semua notifikasi telah dibaca
   const handleReadAll = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/user/notifications", {
+      const res = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/notifications", {
         method: "POST",
         headers: getAuthHeaders(true),
         body: JSON.stringify({ action: "read_all", id_user: currentUserId }),

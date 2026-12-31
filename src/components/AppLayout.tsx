@@ -18,7 +18,7 @@ export default function AppLayout() {
   useEffect(() => {
     const fetchUnreadCount = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/user/notifications");
+        const res = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/notifications");
         if (res.ok) {
           const data = await res.json();
           setUnreadCount(data.unread_count || 0);

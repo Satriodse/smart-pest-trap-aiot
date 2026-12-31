@@ -96,7 +96,7 @@ export default function AuthFormClient() {
     try {
       if (isLogin) {
         // === PROSES LOGIN API ===
-        const response = await fetch("http://localhost:5000/login", {
+        const response = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
@@ -131,7 +131,7 @@ export default function AuthFormClient() {
         }
       } else {
         // === PROSES REGISTER API ===
-        const response = await fetch("http://localhost:5000/register", {
+        const response = await fetch("https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

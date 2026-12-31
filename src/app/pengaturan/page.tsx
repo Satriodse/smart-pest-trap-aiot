@@ -45,7 +45,7 @@ export default function PengaturanPage() {
 
     // 2. Ambil data profil & preferensi notifikasi terbaru dari database
     if (userId) {
-      fetch(`http://localhost:5000/api/user/profile/${userId}`)
+      fetch(`https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/profile/${userId}`)
         .then((res) => res.json())
         .then((data) => {
           if (!data.error) {
@@ -85,7 +85,7 @@ export default function PengaturanPage() {
     nextPrefs: NotificationPreferences,
   ) => {
     try {
-      await fetch(`http://localhost:5000/api/user/profile/${userId}`, {
+      await fetch(`https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/profile/${userId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -126,7 +126,7 @@ export default function PengaturanPage() {
     setIsSaving(true);
     try {
       const res = await fetch(
-        `http://localhost:5000/api/user/profile/${userId}`,
+        `https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/profile/${userId}`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

@@ -49,7 +49,7 @@ export default function LogHamaPage() {
         headers.Authorization = `Bearer ${token}`;
       }
 
-      const res = await fetch(`http://localhost:5000/api/user/logs${query}`, {
+      const res = await fetch(`https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/logs${query}`, {
         headers,
       });
       if (res.ok) {

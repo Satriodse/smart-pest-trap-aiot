@@ -71,7 +71,7 @@ export default function DashboardPage() {
       }
 
       const res = await fetch(
-        `http://localhost:5000/api/user/dashboard${query}`,
+        `https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/api/user/dashboard${query}`,
         { headers },
       );
       if (res.ok) {

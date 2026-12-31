@@ -1115,7 +1115,7 @@ def get_user_logs():
                 {
                     "id_log": log.id_log,
                     "image_filename": log.image_filename,
-                    "image_url": f"http://localhost:5000/uploads/{log.image_filename}",
+                    "image_url": f"https://smart-pest-trap-api.indonesiacentral.cloudapp.azure.com/uploads/{log.image_filename}",
                     "pest_count": log.pest_count,
                     "node_id": log.node_id,
                     "timestamp": log.timestamp.isoformat(),
