@@ -4,6 +4,7 @@ import os
 import pickle
 import re
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from urllib import error as urllib_error
 from urllib import parse as urllib_parse
@@ -318,6 +319,136 @@ def get_user_devices_and_node_ids(id_user):
             allowed_ids.add(dev.mac_address.strip().upper())
 
     return user_devices, list(allowed_ids)
+
+
+# ==========================================
+# HELPER & SCHEDULER LAPORAN HARIAN (00:00 WIB)
+# ==========================================
+def generate_daily_report_for_user(id_user, allowed_node_ids=None):
+    """Membuat laporan harian (data kemarin) untuk 1 user jika belum ada,
+    lalu mengirimkannya ke web (alerts) dan WhatsApp secara bersamaan."""
+    if allowed_node_ids is None:
+        _, allowed_node_ids = get_user_devices_and_node_ids(id_user)
+
+    if not allowed_node_ids:
+        return False
+
+    kemarin = get_wib_time().date() - timedelta(days=1)
+    judul_laporan = f"Laporan Harian {kemarin.strftime('%d %b %Y')}"
+
+    laporan_exist = (
+        Alerts.query.join(DetectionLog, Alerts.id_log == DetectionLog.id_log)
+        .filter(
+            Alerts.pesan_alert.like(f"%{judul_laporan}%"),
+            func.upper(DetectionLog.node_id).in_(allowed_node_ids),
+        )
+        .first()
+    )
+    if laporan_exist:
+        return False
+
+    total_kemarin = (
+        db.session.query(func.sum(DetectionLog.pest_count))
+        .filter(
+            func.date(DetectionLog.timestamp) == kemarin,
+            func.upper(DetectionLog.node_id).in_(allowed_node_ids),
+        )
+        .scalar()
+        or 0
+    )
+
+    log_terbaru = (
+        DetectionLog.query.filter(
+            func.upper(DetectionLog.node_id).in_(allowed_node_ids)
+        )
+        .order_by(DetectionLog.id_log.desc())
+        .first()
+    )
+    if not log_terbaru:
+        return False
+
+    pesan_laporan = (
+        f"[{judul_laporan}] Laporan monitoring harian telah tersedia. "
+        f"Total hama yang terdeteksi kemarin adalah sebanyak {int(total_kemarin)} ekor."
+    )
+    new_report = Alerts(id_log=log_terbaru.id_log, pesan_alert=pesan_laporan)
+    db.session.add(new_report)
+    db.session.commit()
+    notify_owner_daily_report(id_user, pesan_laporan)
+    return True
+
+
+def generate_all_daily_reports():
+    """Menjalankan pembuatan dan pengiriman laporan harian untuk seluruh pemilik perangkat."""
+    created_count = 0
+    skipped_count = 0
+    with app.app_context():
+        try:
+            user_rows = db.session.query(PerangkatIoT.id_user).distinct().all()
+            for (uid,) in user_rows:
+                try:
+                    if generate_daily_report_for_user(uid):
+                        created_count += 1
+                    else:
+                        skipped_count += 1
+                except Exception as user_err:
+                    db.session.rollback()
+                    print(f"⚠️ Gagal membuat laporan harian untuk user {uid}: {user_err}")
+        except Exception as err:
+            db.session.rollback()
+            print(f"❌ Gagal menjalankan batch laporan harian: {err}")
+        finally:
+            db.session.remove()
+
+    print(
+        f"🕛 Batch Laporan Harian selesai: {created_count} dikirim, {skipped_count} dilewati."
+    )
+    return {"created": created_count, "skipped": skipped_count}
+
+
+def _daily_report_scheduler_loop():
+    """Loop background yang mengecek laporan harian saat startup dan tepat setiap 00:00 WIB."""
+    time.sleep(10)
+    generate_all_daily_reports()
+
+    while True:
+        now = get_wib_time()
+        next_midnight = (now + timedelta(days=1)).replace(
+            hour=0, minute=0, second=5, microsecond=0
+        )
+        sleep_seconds = max(1.0, (next_midnight - now).total_seconds())
+        time.sleep(sleep_seconds)
+
+        # Pastikan waktu benar-benar sudah melewati 00:00:05 WIB
+        if get_wib_time() < next_midnight:
+            remaining = (next_midnight - get_wib_time()).total_seconds()
+            if remaining > 0:
+                time.sleep(remaining + 0.5)
+
+        generate_all_daily_reports()
+
+
+_scheduler_started = False
+
+
+def start_daily_report_scheduler():
+    """Menyalakan thread scheduler laporan harian 00:00 WIB sekali saja."""
+    global _scheduler_started
+    if _scheduler_started:
+        return
+
+    is_debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    if is_debug and os.environ.get("WERKZEUG_RUN_MAIN") != "true":
+        return
+
+    _scheduler_started = True
+    thread = threading.Thread(
+        target=_daily_report_scheduler_loop,
+        name="DailyReportMidnightWIB",
+        daemon=True,
+    )
+    thread.start()
+    print("✅ Scheduler Laporan Harian otomatis (00:00 WIB) aktif!")
 
 
 # ==========================================
@@ -1021,48 +1152,8 @@ def user_notifications():
         if not allowed_node_ids:
             return jsonify({"alerts": [], "unread_count": 0}), 200
 
-        # --- LOGIKA OTOMATIS: GENERATE LAPORAN HARIAN PER USER (KEMARIN) ---
-        kemarin = get_wib_time().date() - timedelta(days=1)
-        judul_laporan = f"Laporan Harian {kemarin.strftime('%d %b %Y')}"
-
-        laporan_exist = (
-            Alerts.query.join(DetectionLog, Alerts.id_log == DetectionLog.id_log)
-            .filter(
-                Alerts.pesan_alert.like(f"%{judul_laporan}%"),
-                func.upper(DetectionLog.node_id).in_(allowed_node_ids),
-            )
-            .first()
-        )
-
-        if not laporan_exist:
-            total_kemarin = (
-                db.session.query(func.sum(DetectionLog.pest_count))
-                .filter(
-                    func.date(DetectionLog.timestamp) == kemarin,
-                    func.upper(DetectionLog.node_id).in_(allowed_node_ids),
-                )
-                .scalar()
-                or 0
-            )
-
-            log_terbaru = (
-                DetectionLog.query.filter(
-                    func.upper(DetectionLog.node_id).in_(allowed_node_ids)
-                )
-                .order_by(DetectionLog.id_log.desc())
-                .first()
-            )
-            if log_terbaru:
-                pesan_laporan = (
-                    f"[{judul_laporan}] Laporan monitoring harian telah tersedia. "
-                    f"Total hama yang terdeteksi kemarin adalah sebanyak {int(total_kemarin)} ekor."
-                )
-                new_report = Alerts(
-                    id_log=log_terbaru.id_log, pesan_alert=pesan_laporan
-                )
-                db.session.add(new_report)
-                db.session.commit()
-                notify_owner_daily_report(id_user, pesan_laporan)
+        # Fallback: pastikan laporan harian kemarin sudah terbuat jika belum jalan di scheduler
+        generate_daily_report_for_user(id_user, allowed_node_ids)
 
         if request.method == "POST":
             data = request.get_json() or {}
@@ -1159,6 +1250,24 @@ def test_whatsapp():
     return jsonify({"error": "Gagal mengirim pesan WhatsApp", "detail": detail}), 502
 
 
+@app.route("/api/user/trigger-daily-report", methods=["POST", "OPTIONS"])
+def trigger_daily_report():
+    """Endpoint bantu untuk menjalankan pengecekan laporan harian secara manual."""
+    if request.method == "OPTIONS":
+        return jsonify({"message": "CORS Preflight OK"}), 200
+
+    summary = generate_all_daily_reports()
+    return (
+        jsonify(
+            {
+                "message": "Pengecekan laporan harian selesai dijalankan.",
+                "summary": summary,
+            }
+        ),
+        200,
+    )
+
+
 # ==========================================
 # 8. API ENDPOINTS (PENGATURAN PROFIL)
 # ==========================================
@@ -1221,6 +1330,10 @@ def manage_profile(id_user):
         except Exception as e:
             db.session.rollback()
             return jsonify({"error": str(e)}), 500
+
+
+# Aktifkan scheduler otomatis pukul 00:00 WIB saat aplikasi dimuat oleh Gunicorn/Flask
+start_daily_report_scheduler()
 
 
 if __name__ == "__main__":
