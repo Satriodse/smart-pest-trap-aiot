@@ -1,7 +1,13 @@
+import json
 import math
 import os
 import pickle
+import re
+import threading
 from datetime import datetime, timedelta, timezone
+from urllib import error as urllib_error
+from urllib import parse as urllib_parse
+from urllib import request as urllib_request
 
 import pandas as pd
 from dotenv import load_dotenv
@@ -15,7 +21,7 @@ from flask_jwt_extended import (
     verify_jwt_in_request,
 )
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import func
+from sqlalchemy import func, text
 from ultralytics import YOLO
 
 # 1. Muat Variabel Rahasia dari file .env
@@ -60,6 +66,118 @@ def get_wib_time():
 
 
 # ==========================================
+# HELPER WHATSAPP GATEWAY (FONNTE)
+# ==========================================
+FONNTE_API_URL = "https://api.fonnte.com/send"
+
+
+def normalize_whatsapp_number(raw_phone):
+    """Membersihkan nomor HP dan mengubahnya ke format internasional 628xxx."""
+    digits = re.sub(r"\D", "", str(raw_phone or ""))
+    if len(digits) < 9:
+        return None
+    if digits.startswith("0"):
+        return f"62{digits[1:]}"
+    if digits.startswith("8"):
+        return f"62{digits}"
+    return digits
+
+
+def send_whatsapp_fonnte(no_telepon, message):
+    """Mengirim pesan WhatsApp lewat API Fonnte. Mengembalikan tuple (sukses, detail)."""
+    token = os.getenv("FONNTE_TOKEN", "").strip()
+    if not token or token == "ISI_TOKEN_FONNTE_ANDA_DISINI":
+        print("ℹ️ FONNTE_TOKEN belum diisi, pengiriman WhatsApp dilewati.")
+        return False, "FONNTE_TOKEN belum dikonfigurasi di file .env"
+
+    target = normalize_whatsapp_number(no_telepon)
+    if not target:
+        print(f"⚠️ Nomor WhatsApp tidak valid: {no_telepon}")
+        return False, "Nomor WhatsApp pengguna belum valid"
+
+    payload = urllib_parse.urlencode(
+        {
+            "target": target,
+            "message": message,
+            "countryCode": "62",
+        }
+    ).encode("utf-8")
+
+    req = urllib_request.Request(
+        FONNTE_API_URL,
+        data=payload,
+        headers={
+            "Authorization": token,
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "SmartPestTrap-AIoT/1.0",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib_request.urlopen(req, timeout=15) as resp:
+            raw_body = resp.read().decode("utf-8", errors="replace")
+            try:
+                parsed = json.loads(raw_body)
+            except json.JSONDecodeError:
+                parsed = {"raw": raw_body}
+
+            is_ok = resp.status == 200 and parsed.get("status", True) is not False
+            if is_ok:
+                print(f"✅ WhatsApp berhasil dikirim ke {target}")
+                return True, parsed
+            print(f"⚠️ Fonnte menolak pengiriman ke {target}: {parsed}")
+            return False, parsed
+    except urllib_error.URLError as err:
+        print(f"❌ Gagal mengirim WhatsApp ke {target}: {err}")
+        return False, str(err)
+    except Exception as err:
+        print(f"❌ Error tak terduga saat kirim WhatsApp ke {target}: {err}")
+        return False, str(err)
+
+
+def send_whatsapp_async(no_telepon, message):
+    """Menjalankan pengiriman WhatsApp di background thread agar API tetap responsif."""
+    thread = threading.Thread(
+        target=send_whatsapp_fonnte,
+        args=(no_telepon, message),
+        daemon=True,
+    )
+    thread.start()
+
+
+def notify_owner_pest_alert(perangkat, resolved_node_id, pesan, now_wib):
+    """Mengirim notifikasi WhatsApp lonjakan hama ke pemilik perangkat jika diaktifkan."""
+    if not perangkat:
+        return
+    owner = db.session.get(User, perangkat.id_user)
+    if owner and owner.notif_trap_wa is not False:
+        waktu_tampil = now_wib.strftime("%d %b %Y, %H:%M")
+        pesan_wa = (
+            "⚠️ *PERINGATAN SMART PEST TRAP*\n\n"
+            f"Halo {owner.nama_lengkap},\n"
+            f"{pesan}\n\n"
+            f"• Perangkat: {resolved_node_id}\n"
+            f"• Waktu: {waktu_tampil} WIB\n\n"
+            "Segera periksa kondisi lahan dan yellow sticky trap Anda melalui dashboard web."
+        )
+        send_whatsapp_async(owner.no_telepon, pesan_wa)
+
+
+def notify_owner_daily_report(id_user, pesan_laporan):
+    """Mengirim ringkasan laporan harian ke WhatsApp user jika diaktifkan."""
+    owner = db.session.get(User, id_user)
+    if owner and owner.notif_report_wa is not False:
+        pesan_wa = (
+            "📊 *LAPORAN HARIAN SMART PEST TRAP*\n\n"
+            f"Halo {owner.nama_lengkap},\n"
+            f"{pesan_laporan}\n\n"
+            "Pantau detail riwayat tangkapan di dashboard Smart Pest Trap."
+        )
+        send_whatsapp_async(owner.no_telepon, pesan_wa)
+
+
+# ==========================================
 # LOAD MODEL AI (YOLO & FORECASTING)
 # ==========================================
 model_yolo = None
@@ -93,6 +211,10 @@ class User(db.Model):
     email = db.Column(db.String(255), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(50), default="Petani")
+    notif_trap_app = db.Column(db.Boolean, default=True)
+    notif_trap_wa = db.Column(db.Boolean, default=True)
+    notif_report_app = db.Column(db.Boolean, default=True)
+    notif_report_wa = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=get_wib_time)
 
 
@@ -131,6 +253,28 @@ class ForecastingLog(db.Model):
     tanggal_prediksi = db.Column(db.Date, nullable=False)
     jumlah_prediksi = db.Column(db.Float, nullable=False)
     waktu_kalkulasi = db.Column(db.DateTime, default=get_wib_time)
+
+
+def ensure_notification_columns():
+    """Memastikan kolom preferensi notifikasi tersedia di tabel users PostgreSQL."""
+    alter_statements = [
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS notif_trap_app BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS notif_trap_wa BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS notif_report_app BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS notif_report_wa BOOLEAN DEFAULT TRUE",
+    ]
+    with app.app_context():
+        try:
+            for stmt in alter_statements:
+                db.session.execute(text(stmt))
+            db.session.commit()
+            print("✅ Kolom preferensi notifikasi tabel users siap!")
+        except Exception as err:
+            db.session.rollback()
+            print(f"⚠️ Peringatan sinkronisasi kolom notifikasi: {err}")
+
+
+ensure_notification_columns()
 
 
 # ==========================================
@@ -350,6 +494,8 @@ def login():
                     "user": {
                         "id_user": user.id_user,
                         "nama_lengkap": user.nama_lengkap,
+                        "email": user.email,
+                        "no_telepon": user.no_telepon,
                         "role": user.role,
                     },
                 }
@@ -402,7 +548,8 @@ def upload_and_detect():
     )
 
     if file:
-        waktu_sekarang = get_wib_time().strftime("%Y%m%d_%H%M%S")
+        now_wib = get_wib_time()
+        waktu_sekarang = now_wib.strftime("%Y%m%d_%H%M%S")
         filename = f"{waktu_sekarang}_esp32cam.jpg"
 
         filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
@@ -427,6 +574,7 @@ def upload_and_detect():
                 new_alert = Alerts(id_log=new_log.id_log, pesan_alert=pesan)
                 db.session.add(new_alert)
                 db.session.commit()
+                notify_owner_pest_alert(perangkat, resolved_node_id, pesan, now_wib)
 
             # Perbarui forecasting otomatis setiap ada tangkapan baru dari ESP32-CAM
             try:
@@ -467,7 +615,10 @@ def trigger_forecasting():
         if id_user is not None:
             _, allowed_node_ids = get_user_devices_and_node_ids(id_user)
             if not allowed_node_ids:
-                return jsonify({"message": "Belum ada perangkat terdaftar.", "data": None}), 200
+                return (
+                    jsonify({"message": "Belum ada perangkat terdaftar.", "data": None}),
+                    200,
+                )
             log_terbaru = (
                 DetectionLog.query.filter(
                     func.upper(DetectionLog.node_id).in_(allowed_node_ids)
@@ -548,7 +699,7 @@ def manage_perangkat():
         except (ValueError, TypeError):
             return jsonify({"error": "User ID harus berupa angka yang valid!"}), 400
 
-        owner = User.query.get(id_user_int)
+        owner = db.session.get(User, id_user_int)
         if not owner:
             return (
                 jsonify({"error": f"User dengan ID {id_user_int} tidak ditemukan!"}),
@@ -911,6 +1062,7 @@ def user_notifications():
                 )
                 db.session.add(new_report)
                 db.session.commit()
+                notify_owner_daily_report(id_user, pesan_laporan)
 
         if request.method == "POST":
             data = request.get_json() or {}
@@ -974,6 +1126,39 @@ def user_notifications():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/api/user/test-whatsapp", methods=["POST", "OPTIONS"])
+def test_whatsapp():
+    """Endpoint bantu untuk mengetes pengiriman WhatsApp ke nomor user terdaftar."""
+    if request.method == "OPTIONS":
+        return jsonify({"message": "CORS Preflight OK"}), 200
+
+    id_user = get_request_user_id()
+    if id_user is None:
+        return jsonify({"error": "Parameter id_user wajib dikirim"}), 400
+
+    user = db.session.get(User, id_user)
+    if not user:
+        return jsonify({"error": "User tidak ditemukan"}), 404
+
+    pesan_tes = (
+        "✅ *TES NOTIFIKASI SMART PEST TRAP*\n\n"
+        f"Halo {user.nama_lengkap},\n"
+        "Integrasi notifikasi WhatsApp Anda sudah aktif dan terhubung dengan sistem."
+    )
+    ok, detail = send_whatsapp_fonnte(user.no_telepon, pesan_tes)
+    if ok:
+        return (
+            jsonify(
+                {
+                    "message": f"Pesan tes WhatsApp berhasil dikirim ke {user.no_telepon}",
+                    "detail": detail,
+                }
+            ),
+            200,
+        )
+    return jsonify({"error": "Gagal mengirim pesan WhatsApp", "detail": detail}), 502
+
+
 # ==========================================
 # 8. API ENDPOINTS (PENGATURAN PROFIL)
 # ==========================================
@@ -982,7 +1167,7 @@ def manage_profile(id_user):
     if request.method == "OPTIONS":
         return jsonify({"message": "CORS Preflight OK"}), 200
 
-    user = User.query.get(id_user)
+    user = db.session.get(User, id_user)
     if not user:
         return jsonify({"error": "User tidak ditemukan"}), 404
 
@@ -994,17 +1179,41 @@ def manage_profile(id_user):
                     "nama_lengkap": user.nama_lengkap,
                     "no_telepon": user.no_telepon,
                     "email": user.email,
+                    "notif_trap_app": (
+                        True if user.notif_trap_app is None else bool(user.notif_trap_app)
+                    ),
+                    "notif_trap_wa": (
+                        True if user.notif_trap_wa is None else bool(user.notif_trap_wa)
+                    ),
+                    "notif_report_app": (
+                        True
+                        if user.notif_report_app is None
+                        else bool(user.notif_report_app)
+                    ),
+                    "notif_report_wa": (
+                        True
+                        if user.notif_report_wa is None
+                        else bool(user.notif_report_wa)
+                    ),
                 }
             ),
             200,
         )
 
     if request.method == "PUT":
-        data = request.get_json()
+        data = request.get_json() or {}
         if "nama_lengkap" in data:
             user.nama_lengkap = data["nama_lengkap"]
         if "no_telepon" in data:
             user.no_telepon = data["no_telepon"]
+        if "notif_trap_app" in data:
+            user.notif_trap_app = bool(data["notif_trap_app"])
+        if "notif_trap_wa" in data:
+            user.notif_trap_wa = bool(data["notif_trap_wa"])
+        if "notif_report_app" in data:
+            user.notif_report_app = bool(data["notif_report_app"])
+        if "notif_report_wa" in data:
+            user.notif_report_wa = bool(data["notif_report_wa"])
 
         try:
             db.session.commit()

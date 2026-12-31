@@ -2,6 +2,13 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
 
+interface NotificationPreferences {
+  trap_app: boolean;
+  trap_wa: boolean;
+  report_app: boolean;
+  report_wa: boolean;
+}
+
 export default function PengaturanPage() {
   const user = useAuthStore((state) => state.user);
 
@@ -13,8 +20,8 @@ export default function PengaturanPage() {
   });
   const [isSaving, setIsSaving] = useState(false);
 
-  // State untuk toggle preferensi notifikasi (Local Storage)
-  const [preferences, setPreferences] = useState({
+  // State untuk toggle preferensi notifikasi (Database + cache Local Storage)
+  const [preferences, setPreferences] = useState<NotificationPreferences>({
     trap_app: true,
     trap_wa: true,
     report_app: true,
@@ -24,9 +31,19 @@ export default function PengaturanPage() {
   useEffect(() => {
     document.title = "Pengaturan - Smart Pest Trap";
 
+    // 1. Muat cache awal dari Local Storage agar tampilan langsung responsif
+    const savedPrefs = localStorage.getItem("notifPreferences");
+    if (savedPrefs) {
+      try {
+        setPreferences(JSON.parse(savedPrefs) as NotificationPreferences);
+      } catch {
+        // Abaikan jika format cache rusak
+      }
+    }
+
     const userId = (user as { id_user?: number } | null)?.id_user;
 
-    // 1. Ambil data profil dari database
+    // 2. Ambil data profil & preferensi notifikasi terbaru dari database
     if (userId) {
       fetch(`http://localhost:5000/api/user/profile/${userId}`)
         .then((res) => res.json())
@@ -37,6 +54,15 @@ export default function PengaturanPage() {
               phone: data.no_telepon || "",
               email: data.email || "",
             });
+
+            const dbPrefs: NotificationPreferences = {
+              trap_app: data.notif_trap_app ?? true,
+              trap_wa: data.notif_trap_wa ?? true,
+              report_app: data.notif_report_app ?? true,
+              report_wa: data.notif_report_wa ?? true,
+            };
+            setPreferences(dbPrefs);
+            localStorage.setItem("notifPreferences", JSON.stringify(dbPrefs));
           }
         })
         .catch((err) => console.error("Gagal memuat profil:", err));
@@ -48,22 +74,44 @@ export default function PengaturanPage() {
         phone: "081332837406",
       });
     }
-
-    // 2. Load preferensi dari Local Storage
-    const savedPrefs = localStorage.getItem("notifPreferences");
-    if (savedPrefs) {
-      setPreferences(JSON.parse(savedPrefs));
-    }
   }, [user]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const togglePreference = (key: keyof typeof preferences) => {
-    const newPrefs = { ...preferences, [key]: !preferences[key] };
+  const syncPreferencesToServer = async (
+    userId: number,
+    nextPrefs: NotificationPreferences,
+  ) => {
+    try {
+      await fetch(`http://localhost:5000/api/user/profile/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          notif_trap_app: nextPrefs.trap_app,
+          notif_trap_wa: nextPrefs.trap_wa,
+          notif_report_app: nextPrefs.report_app,
+          notif_report_wa: nextPrefs.report_wa,
+        }),
+      });
+    } catch (error) {
+      console.error("Gagal menyinkronkan preferensi notifikasi:", error);
+    }
+  };
+
+  const togglePreference = (key: keyof NotificationPreferences) => {
+    const newPrefs: NotificationPreferences = {
+      ...preferences,
+      [key]: !preferences[key],
+    };
     setPreferences(newPrefs);
     localStorage.setItem("notifPreferences", JSON.stringify(newPrefs));
+
+    const userId = (user as { id_user?: number } | null)?.id_user;
+    if (userId) {
+      void syncPreferencesToServer(userId, newPrefs);
+    }
   };
 
   const handleSaveChanges = async (e: React.FormEvent) => {
@@ -85,12 +133,16 @@ export default function PengaturanPage() {
           body: JSON.stringify({
             nama_lengkap: formData.name,
             no_telepon: formData.phone,
+            notif_trap_app: preferences.trap_app,
+            notif_trap_wa: preferences.trap_wa,
+            notif_report_app: preferences.report_app,
+            notif_report_wa: preferences.report_wa,
           }),
         },
       );
 
       if (res.ok) {
-        alert("Profil berhasil diperbarui!");
+        alert("Profil dan preferensi notifikasi berhasil diperbarui!");
       } else {
         alert("Gagal memperbarui profil.");
       }
